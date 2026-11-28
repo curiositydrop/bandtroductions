@@ -46,7 +46,8 @@ li{margin:10px 0}
 .offer{border:1px solid #537b74;background:#122623;border-radius:12px;text-align:center;padding:16px;margin:0 0 8px}
 .section{border-top:1px solid var(--line);padding:22px 0}
 .section h2{margin:0 0 8px}
-.examples a.button{margin-top:12px}
+.example-links{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px}
+.example-links a.button{margin-top:0;flex:1 1 180px}
 .faq details{border-bottom:1px solid var(--line);padding:14px 0}
 .faq summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center}
 .muted{color:var(--muted)}
@@ -114,9 +115,13 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:28px 0}
   <p id="offer-ends" hidden></p>
 </section>
 <section class="section examples" id="live-examples">
-  <h2>See a real band website</h2>
-  <p class="muted">This is a published BANDtroductions band site, not a mockup.</p>
-  <a class="button" id="live-example-link" href="website.html?id=EH63rrsL2kPDjevdR5GsWEtsne92">Lethal CreeD</a>
+  <h2>See real band websites</h2>
+  <p class="muted">These are published BANDtroductions band sites, not mockups.</p>
+  <div class="example-links">
+    <a class="button" href="website.html?id=6IfVciKr3nVmaiDPVCAY0csBMGS2">Angel Down</a>
+    <a class="button" href="website.html?id=hd9lpTuwB2ZTUZPCVMPvrcGO6oZ2">Ascent To Power</a>
+    <a class="button" href="website.html?id=EH63rrsL2kPDjevdR5GsWEtsne92">Lethal CreeD</a>
+  </div>
 </section>
 <section class="section">
   <h2>Free to join. Upgrade when the website is worth it.</h2>
