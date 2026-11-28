@@ -159,6 +159,17 @@ function hasUpgradedWebsite(profile){
   return access==='paid'||access==='comp';
 }
 
+// Keep the "Test band." profile in Firestore, but hide it from the public Bands list and Featured row.
+const HIDDEN_PUBLIC_BAND_NAMES=new Set(['test band.']);
+const HIDDEN_PUBLIC_BAND_IDS=new Set(['ghcErHBOOwboDJZPVi4abq5xH1B2']);
+
+function isHiddenPublicBand(id,profile){
+  const uid=String(id||profile?.uid||profile?.id||'').trim();
+  if(HIDDEN_PUBLIC_BAND_IDS.has(uid))return true;
+  const name=String(profile?.displayName||profile?.name||'').trim().toLowerCase();
+  return HIDDEN_PUBLIC_BAND_NAMES.has(name);
+}
+
 function text(value,fallback='Not specified'){
   const clean=String(value||'').trim();
   return clean||fallback;
@@ -274,7 +285,7 @@ async function loadApprovedBands(){
     const bands=[];
     snapshot.forEach(documentSnapshot=>{
       const profile=documentSnapshot.data();
-      if(String(profile.accountType||'').toLowerCase()==='band'){
+      if(String(profile.accountType||'').toLowerCase()==='band'&&!isHiddenPublicBand(documentSnapshot.id,profile)){
         bands.push({id:documentSnapshot.id,profile});
       }
     });
@@ -308,7 +319,7 @@ async function loadApprovedBands(){
 }
 
 filter?.addEventListener('change',applyCurrentFilter);
-const cachedFeatured=readFeaturedCache();
+const cachedFeatured=readFeaturedCache().filter(entry=>!isHiddenPublicBand(entry.uid,entry));
 if(cachedFeatured.length){
   renderFeaturedEntries(cachedFeatured);
   setFeaturedBusy(true);

@@ -119,6 +119,15 @@ function text(value,fallback='Not specified'){
   return clean||fallback;
 }
 
+function lookingForText(value){
+  const raw=String(value||'').trim();
+  const key=raw.toLowerCase();
+  if(!key||key==='no')return '';
+  if(key==='yes')return 'a band to join';
+  if(key==='maybe')return 'open to opportunities';
+  return raw;
+}
+
 function makeCard(id,profile){
   const card=document.createElement('div');
   card.className='profile-card firebase-profile-card';
@@ -156,11 +165,12 @@ function makeCard(id,profile){
   genre.append(genreLabel,text(profile.genre));
   card.appendChild(genre);
 
-  if(profile.lookingForBand){
+  const lookingText=lookingForText(profile.lookingForBand);
+  if(lookingText){
     const looking=document.createElement('p');
     const lookingLabel=document.createElement('strong');
     lookingLabel.textContent='Looking For: ';
-    looking.append(lookingLabel,text(profile.lookingForBand));
+    looking.append(lookingLabel,lookingText);
     card.appendChild(looking);
   }
 
