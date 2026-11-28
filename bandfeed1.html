@@ -291,6 +291,25 @@ function buildPlayerIfReady() {
   });
 }
 
+const DEFAULT_VIDEO_IMAGE = "IMG_9383.jpeg";
+
+function youtubeThumbnailSrc(item) {
+  if (!item?.videoId || !globalThis.BTProfileVideos?.youtubeThumbnail) return "";
+  return BTProfileVideos.youtubeThumbnail(item.videoId) || "";
+}
+
+function bindVideoThumbnail(img, item) {
+  img.addEventListener("error", () => {
+    const youtubeSrc = youtubeThumbnailSrc(item);
+    const current = img.getAttribute("src") || "";
+    if (youtubeSrc && current !== youtubeSrc) {
+      img.src = youtubeSrc;
+      return;
+    }
+    if (current !== DEFAULT_VIDEO_IMAGE) img.src = DEFAULT_VIDEO_IMAGE;
+  });
+}
+
 function createVideoItem(item, index) {
   const div = document.createElement("div");
   div.className = "video-item";
@@ -303,7 +322,7 @@ function createVideoItem(item, index) {
   }
 
   const safeMeta = item.meta ? item.meta : "Maine Music";
-  const imageSrc = item.image || "IMG_9383.jpeg";
+  const imageSrc = item.image || youtubeThumbnailSrc(item) || DEFAULT_VIDEO_IMAGE;
 
   const watchButtonHtml = `
     <a class="button" href="#"
@@ -313,7 +332,7 @@ function createVideoItem(item, index) {
   `;
 
   div.innerHTML = `
-    <img src="${imageSrc}" alt="${item.title}">
+    <img alt="${item.title}">
     <div class="video-meta">
       <h3>${item.title}</h3>
       <p>${safeMeta}</p>
@@ -324,6 +343,13 @@ function createVideoItem(item, index) {
       <a class="button" href="#" onclick="event.stopPropagation(); shareSpecificPage('${item.profileUrl.replace(/'/g, "\\'")}','${item.title.replace(/'/g, "\\'")}'); return false;">Share</a>
     </div>
   `;
+
+  const img = div.querySelector("img");
+  if (img) {
+    bindVideoThumbnail(img, item);
+    img.src = imageSrc;
+    if (img.complete && !img.naturalWidth) img.dispatchEvent(new Event("error"));
+  }
 
   return div;
 }
