@@ -66,7 +66,7 @@
   // Pages that already load global.js inject this themselves and do not load this file.
   if(footerTarget&&!embeddedMerch){
     try{
-      const response=await fetch('global.html?v=20261129-copyright',{cache:'no-cache'});
+      const response=await fetch('global.html?v=20261129-footer-teal',{cache:'no-cache'});
       if(!response.ok)throw new Error(`Footer request failed: ${response.status}`);
       const temp=document.createElement('div');
       temp.innerHTML=await response.text();
