@@ -211,10 +211,17 @@ body:not([data-view=home]).music-playing{padding-bottom:130px}
 <meta name="twitter:description" content="Official band website on BANDtroductions: music, shows, merch and booking from an independent artist.">
 <meta name="twitter:image" content="https://bandtroductions.com/og/plans.jpg">
 <meta name="twitter:image:alt" content="Official band website on BANDtroductions">
+<style>
+/* Slim return strip between the presents bar and the band header. Fixed platform color so a band theme cannot restyle it. */
+a.platform-return{display:flex;align-items:center;justify-content:center;gap:8px;min-height:40px;margin:0;padding:8px 16px;background:#25c7c1;color:#06201e;font-size:14px;font-weight:800;letter-spacing:.01em;line-height:1.2;text-align:center;text-decoration:none}
+a.platform-return:hover{background:#3ad4cd;color:#06201e}
+a.platform-return:focus-visible{outline:3px solid #06201e;outline-offset:-5px}
+</style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <div class="test-bar"><a href="index.html">BANDtroductions</a> presents… <span id="presented-name"></span> · <a id="website-edit-link" href="#website-editor" hidden>Edit website</a><span id="preview-lock-copy">Editing is locked while subscriptions are being set up.</span></div>
+<a class="platform-return" href="https://bandtroductions.com">← Back to BANDtroductions</a>
 <header><div class="wrap header-inner"><a class="wordmark" href="#/home" id="brand">BAND WEBSITE</a><nav aria-label="Band website">
 <a href="#/home" id="home-nav">Home</a><a href="#/about" id="about-nav">About</a><a href="#/music" id="music-nav">Videos</a><a href="#/photos" id="photos-nav">Photos</a><a href="#/shows" id="shows-nav">Shows</a><a href="#/merch" id="merch-nav">Merch</a><a href="#/booking" id="booking-nav">Booking</a><a href="#/contact" id="contact-nav">Contact</a>
 </nav></div></header><p id="view-empty" class="status" hidden></p>
