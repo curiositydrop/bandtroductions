@@ -49,6 +49,8 @@ details{margin-top:8px;font-size:13px;color:#cfd5d5}details summary{cursor:point
 .empty,.status{border:1px dashed var(--line);padding:26px 14px;text-align:center;color:var(--muted)}
 .empty a{color:var(--teal);font-weight:900}
 .foot{margin-top:28px;text-align:center;font-weight:900;font-size:12px;letter-spacing:1px;color:var(--muted)}.foot strong{color:var(--teal)}
+#global-footer{text-align:center;padding:22px 12px 28px;color:#9ca3a3;font-size:14px}
+#global-footer a{color:#25c7c1;text-decoration:none}
 @media(max-width:600px){
  .top nav a.hide-sm{display:none}
  .card,.card.has-img{grid-template-columns:66px 1fr}
@@ -70,13 +72,15 @@ details{margin-top:8px;font-size:13px;color:#cfd5d5}details summary{cursor:point
 <meta name="twitter:image:alt" content="Upcoming shows on BANDtroductions">
 </head>
 <body>
-<header class="top"><a class="brand" href="index.html">BAND<span>troductions</span></a><nav><a class="hide-sm" href="index.html">← SOCIAL</a><a class="hide-sm" href="radio.html">RADIO</a><a class="primary" href="show-event.html">+ POST A SHOW</a></nav></header>
+<div id="global-header"></div>
 <main>
 <section class="hero"><h1>Upcoming <span>Shows</span></h1><p>Live music from bands, musicians and venues in the BANDtroductions community. Find a show. Go. Keep music alive.</p></section>
-<div class="tools"><input id="q" type="search" placeholder="Search band, venue or city…" aria-label="Search shows"><button class="chip on" data-range="all">ALL</button><button class="chip" data-range="week">THIS WEEK</button><button class="chip" data-range="month">30 DAYS</button></div>
+<div class="tools"><input id="q" type="search" placeholder="Search band, venue or city…" aria-label="Search shows"><button class="chip on" data-range="all">ALL</button><button class="chip" data-range="week">THIS WEEK</button><button class="chip" data-range="month">30 DAYS</button><a class="btn primary" href="show-event.html">+ POST A SHOW</a></div>
 <section id="list"><div class="status">Loading shows…</div></section>
 <p class="foot">SUPPORT THE SCENE. BUY MERCH. GO TO SHOWS. <strong>KEEP MUSIC ALIVE.</strong></p>
 </main>
+<div id="global-footer"></div>
+<script src="global.js?v=20261127-botwphoto"></script>
 <script type="module" src="shows-page.js?v=1"></script>
 </body>
 </html>
