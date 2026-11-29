@@ -111,6 +111,33 @@ margin-bottom: 15px;
 border-radius: 8px;
 }
 
+.sponsor-tier-mark {
+display: flex;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+width: min(220px, 80%);
+aspect-ratio: 1.4 / 1;
+margin: 0 auto 15px;
+border-radius: 10px;
+border: 1px solid rgba(255,255,255,0.14);
+background: rgba(255,255,255,0.04);
+color: inherit;
+letter-spacing: 0.04em;
+}
+.sponsor-tier-mark span {
+font-size: 2rem;
+font-weight: 800;
+line-height: 1;
+}
+.sponsor-tier-mark small {
+margin-top: 6px;
+font-size: 0.8rem;
+opacity: 0.75;
+text-transform: uppercase;
+letter-spacing: 0.08em;
+}
+
 .sponsor-card h4 {
 margin-bottom: 8px;
 font-size: 1.1rem;
@@ -264,20 +291,6 @@ Hit harder, play longer—Woodies Drumsticks are built to keep up with your soun
 
 <div class="featured-sponsor-card">
 
-<img src="/mbgdigital/E29EFBD5-92E9-4BC9-9C66-87A081850CCE.png" alt="MBG Digital logo">
-
-<h4>MBG Digital - Platform builder/Partner</h4>
-
-<p>Built and powers BANDtroductions. From band websites to hosting, we help local artists get online, get seen, and grow.</p>
-
-<a class="button" href="mailto:mbergeron79@gmail.com?subject=BANDtroductions%20Inquiry">Contact MBG Digital</a>
-<br><br>
-<a class="button" href="https://curiositydrop.com/mbgdigital/" target="_blank">Visit Website</a>
-
-</div>
-  
-<div class="featured-sponsor-card">
-
 <img src="ff796046372b48681a359daff6375626.jpeg" alt="Rock Rage Radio logo">
 
 <h4>Rock Rage Radio</h4>
@@ -302,7 +315,7 @@ Rock Rage Radio details coming soon!
 
 <div class="sponsor-card">
 
-<img src="placeholder.jpg" alt="">
+<div class="sponsor-tier-mark" aria-hidden="true"><span>$15</span><small>per month</small></div>
 
 <h4>Supporter &mdash; $15/mo</h4>
 
@@ -314,7 +327,7 @@ Rock Rage Radio details coming soon!
 
 <div class="sponsor-card">
 
-<img src="placeholder.jpg" alt="">
+<div class="sponsor-tier-mark" aria-hidden="true"><span>$35</span><small>per month</small></div>
 
 <h4>Featured &mdash; $35/mo</h4>
 
@@ -326,7 +339,7 @@ Rock Rage Radio details coming soon!
 
 <div class="sponsor-card">
 
-<img src="placeholder.jpg" alt="">
+<div class="sponsor-tier-mark" aria-hidden="true"><span>$75</span><small>per month</small></div>
 
 <h4>Headline &mdash; $75/mo</h4>
 

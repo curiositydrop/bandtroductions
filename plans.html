@@ -51,7 +51,7 @@ li{margin:10px 0}
 .faq details{border-bottom:1px solid var(--line);padding:14px 0}
 .faq summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center}
 .muted{color:var(--muted)}
-footer{text-align:center;color:var(--muted);font-size:13px;padding:28px 0}
+footer{text-align:center;color:var(--muted);font-size:13px;padding:28px 0}footer a{color:var(--teal);text-decoration:none}
 [hidden]{display:none!important}
 @media (max-width:799px){.plan.paid{order:-1}}
 @media (min-width:800px){
@@ -68,7 +68,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:28px 0}
 <body>
 <div class="wrap">
 <div id="global-header"></div>
-<script src="global-header-v2.js?v=20261127-botwphoto" defer></script>
+<script src="global-header-v2.js?v=20261129-footer" defer></script>
 <main>
 <section class="hero">
   <p class="eyebrow">Band website</p>
@@ -147,7 +147,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:28px 0}
   </details>
 </section>
 </main>
-<footer>Built in Maine. Expanding globally. · <a href="index.html">Back to BANDtroductions</a></footer>
+<div id="global-footer"></div>
 </div>
 <script type="module">
 import { auth, db } from './firebase-dev.js';

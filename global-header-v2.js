@@ -1,22 +1,29 @@
 (async function loadBandtroductionsGlobalHeader(){
   const target=document.getElementById('global-header');
-  if(!target)return;
+  const footerTarget=document.getElementById('global-footer');
+  if(!target&&!footerTarget)return;
 
   const currentPath=(location.pathname.split('/').pop()||'index.html').toLowerCase();
   const params=new URLSearchParams(location.search);
   const embeddedMerch=currentPath==='merch.html'&&params.get('manage')==='1'&&!!params.get('band');
 
   // The Website + Merch editor embeds merch.html as its store-management surface.
-  // In that context, never render the BANDtroductions platform header inside the artist editor.
+  // In that context, never render the BANDtroductions platform header or footer inside the artist editor.
   if(embeddedMerch){
-    target.hidden=true;
-    target.style.display='none';
-    target.style.minHeight='0';
+    if(target){
+      target.hidden=true;
+      target.style.display='none';
+      target.style.minHeight='0';
+    }
+    if(footerTarget){
+      footerTarget.hidden=true;
+      footerTarget.style.display='none';
+    }
     const style=document.createElement('style');
     style.id='bt-embedded-merch-chrome';
-    style.textContent='#global-header,#band-marketplace,#selected-store,.seller-intro,.market-disclaimer,footer{display:none!important}.merch-shell{width:100%!important;max-width:none!important;margin:0!important;padding:0!important}main{padding:0!important}#sell-merch{margin:0!important;padding:10px 8px 24px!important;border:0!important;background:transparent!important;box-shadow:none!important}#owner-panel{margin:0!important;padding:0!important;border-top:0!important}';
+    style.textContent='#global-header,#global-footer,#band-marketplace,#selected-store,.seller-intro,.market-disclaimer,footer{display:none!important}.merch-shell{width:100%!important;max-width:none!important;margin:0!important;padding:0!important}main{padding:0!important}#sell-merch{margin:0!important;padding:10px 8px 24px!important;border:0!important;background:transparent!important;box-shadow:none!important}#owner-panel{margin:0!important;padding:0!important;border-top:0!important}';
     document.head.appendChild(style);
-  }else{
+  }else if(target){
     // Reserve the final header footprint before injection so the dashboard is not shoved down.
     // Pages that already reserve the header in their own first-paint CSS (the homepage does, per breakpoint)
     // keep that value; other pages fall back to these defaults.
@@ -52,6 +59,21 @@
       });
     }catch(error){
       console.error('Could not load BANDtroductions global header.',error);
+    }
+  }
+
+  // Same footer source as global.js: #site-footer from global.html, copyright line only.
+  // Pages that already load global.js inject this themselves and do not load this file.
+  if(footerTarget&&!embeddedMerch){
+    try{
+      const response=await fetch('global.html?v=20261129-footer-teal',{cache:'no-cache'});
+      if(!response.ok)throw new Error(`Footer request failed: ${response.status}`);
+      const temp=document.createElement('div');
+      temp.innerHTML=await response.text();
+      const footer=temp.querySelector('#site-footer');
+      if(footer)footerTarget.innerHTML=footer.innerHTML;
+    }catch(error){
+      console.error('Could not load BANDtroductions global footer.',error);
     }
   }
 

@@ -66,7 +66,7 @@
 
 Promise.all([
   fetch('global-header-v2.html?v=20261105-nav',{cache:'no-cache'}).then(response=>{if(!response.ok)throw new Error(`Header request failed: ${response.status}`);return response.text();}),
-  fetch('global.html?v=10',{cache:'no-cache'}).then(response=>{if(!response.ok)throw new Error(`Footer request failed: ${response.status}`);return response.text();})
+  fetch('global.html?v=20261129-footer-teal',{cache:'no-cache'}).then(response=>{if(!response.ok)throw new Error(`Footer request failed: ${response.status}`);return response.text();})
 ])
   .then(async ([headerHtml,footerHtml]) => {
     const headerTarget=document.getElementById('global-header');
