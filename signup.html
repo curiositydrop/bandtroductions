@@ -35,6 +35,8 @@
     .signup-fields{display:grid;gap:12px}
     .signup-fields[hidden]{display:none!important}
     .signup-final-note{font-size:.84rem;color:#999;line-height:1.5}
+    .signup-optional-label{color:#999;font-weight:400}
+    #heard-about-other-field[hidden],#claim-heard-about-other-field[hidden]{display:none!important}
     .auth-shell{max-width:100%;overflow-x:clip}
     .signup-upgrade{border:1px solid rgba(0,200,180,.45);border-radius:12px;background:#101816;padding:12px;display:grid;gap:4px;max-width:100%;overflow-wrap:anywhere}
     .signup-upgrade[hidden]{display:none!important}
@@ -91,6 +93,27 @@
             <span>I understand BANDtroductions may use songs, videos, photos, and other uploads I submit in site ads, social posts, and other promotions. Ownership stays with me / the rights holder.</span>
           </label>
         </div>
+
+
+          <div id="claim-heard-about-block">
+            <label>
+              How'd you hear about us? <span class="signup-optional-label">(optional)</span>
+              <select id="claim-heard-about">
+                <option value="">Choose one (optional)</option>
+                <option value="Facebook">Facebook</option>
+                <option value="A band or musician">A band or musician</option>
+                <option value="A friend">A friend</option>
+                <option value="Google / search">Google / search</option>
+                <option value="Instagram">Instagram</option>
+                <option value="At a show">At a show</option>
+                <option value="Other">Other</option>
+              </select>
+            </label>
+            <label id="claim-heard-about-other-field" hidden>
+              Tell us more <span class="signup-optional-label">(optional)</span>
+              <input id="claim-heard-about-other" type="text" maxlength="120" placeholder="Where did you hear about us?">
+            </label>
+          </div>
 
         <button id="continue-button" class="auth-button" type="submit" disabled>Continue</button>
         <p id="credentials-message" class="auth-message" role="status"></p>
@@ -234,6 +257,27 @@
           <span>I understand BANDtroductions may use songs, videos, photos, and other uploads I submit in site ads, social posts, and other promotions. Ownership stays with me / the rights holder.</span>
         </label>
 
+
+        <div id="heard-about-block">
+          <label>
+            How'd you hear about us? <span class="signup-optional-label">(optional)</span>
+            <select id="heard-about">
+              <option value="">Choose one (optional)</option>
+              <option value="Facebook">Facebook</option>
+              <option value="A band or musician">A band or musician</option>
+              <option value="A friend">A friend</option>
+              <option value="Google / search">Google / search</option>
+              <option value="Instagram">Instagram</option>
+              <option value="At a show">At a show</option>
+              <option value="Other">Other</option>
+            </select>
+          </label>
+          <label id="heard-about-other-field" hidden>
+            Tell us more <span class="signup-optional-label">(optional)</span>
+            <input id="heard-about-other" type="text" maxlength="120" placeholder="Where did you hear about us?">
+          </label>
+        </div>
+
         <p class="signup-final-note">Your account is not created until you finish this form and tap Create Account below.</p>
         <button id="signup-button" class="auth-button" type="submit" disabled>Create Account</button>
         <a id="signup-notice-continue" class="auth-button" hidden style="min-height:44px">Continue</a>
@@ -248,7 +292,7 @@
     import { auth, db } from './firebase-dev.js';
     import { isUpgradeReturn, safeSameOriginReturn } from './safe-return.js';
     import { currentOffer } from './bt-offer.js';
-    import { sendAdminApprovalEmail } from './admin-approval-email.js?v=3';
+    import { sendAdminApprovalEmail } from './admin-approval-email.js?v=5';
     import { createWelcomePost } from './welcome-profile-post.js?v=2';
     import { notifySiteAdmins, signupNoticeMessage } from './admin-notify.js?v=1';
     import { createUserWithEmailAndPassword, sendEmailVerification, updateProfile } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js';
@@ -379,10 +423,54 @@
     }
 
     function notifyAdminOfSignup(payload) {
-      // FormSubmit can hang (including HTTP 522). Account and profile completion must not wait on it.
-      void sendAdminApprovalEmail(payload).catch(error => {
+      // FormSubmit can hang (including HTTP 522). Account creation must not wait on it beyond a short cap.
+      const started = Date.now();
+      const promise = sendAdminApprovalEmail(payload).catch(error => {
         console.warn('Admin approval email did not block signup:', error);
+        return false;
       });
+      return { promise, started };
+    }
+
+    async function waitForAdminSignupEmail(adminEmail, timeoutMs = 3000) {
+      if (!adminEmail?.promise) return;
+      const remaining = Math.max(0, timeoutMs - (Date.now() - adminEmail.started));
+      if (!remaining) return;
+      let timer;
+      try {
+        await Promise.race([
+          adminEmail.promise,
+          new Promise(resolve => { timer = setTimeout(resolve, remaining); })
+        ]);
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+
+    function heardAboutFields(prefix) {
+      const select = document.getElementById(prefix ? `${prefix}-heard-about` : 'heard-about');
+      const otherInput = document.getElementById(prefix ? `${prefix}-heard-about-other` : 'heard-about-other');
+      const value = (select?.value || '').trim();
+      if (!value) return {};
+      const data = { heardAbout: value };
+      if (value === 'Other') {
+        const other = (otherInput?.value || '').trim();
+        if (other) data.heardAboutOther = other.slice(0, 120);
+      }
+      return data;
+    }
+
+    function syncHeardAboutOther(prefix) {
+      const select = document.getElementById(prefix ? `${prefix}-heard-about` : 'heard-about');
+      const otherField = document.getElementById(prefix ? `${prefix}-heard-about-other-field` : 'heard-about-other-field');
+      if (!select || !otherField) return;
+      const show = select.value === 'Other';
+      otherField.hidden = !show;
+      if (!show) {
+        const otherInput = document.getElementById(prefix ? `${prefix}-heard-about-other` : 'heard-about-other');
+        if (otherInput) otherInput.value = '';
+      }
     }
 
     function showAccountFields(type) {
@@ -435,6 +523,10 @@
     musicTypeInput.addEventListener('change', () => { syncFeaturedMusicType(); updateFinalState(); });
     profileForm.addEventListener('input', updateFinalState);
     profileForm.addEventListener('change', updateFinalState);
+    document.getElementById('heard-about')?.addEventListener('change', () => syncHeardAboutOther());
+    document.getElementById('claim-heard-about')?.addEventListener('change', () => syncHeardAboutOther('claim'));
+    syncHeardAboutOther();
+    syncHeardAboutOther('claim');
 
     changeLoginButton.addEventListener('click', () => {
       if (createdUser) return;
@@ -464,6 +556,7 @@
           age18Confirmed: true,
           rightsAcknowledgmentAccepted: true,
           promoUseAccepted: true,
+          ...heardAboutFields('claim'),
           ...welcomeSeenPatch(),
           createdAt: serverTimestamp()
         });
@@ -478,13 +571,15 @@
           message: signupNoticeMessage({ accountType, displayName, claim: true })
         });
         await sendEmailVerification(credential.user).catch(error => console.warn('Verification email could not be sent:', error));
-        notifyAdminOfSignup({
+        const adminEmail = notifyAdminOfSignup({
           kind: 'signup',
           name: displayName,
           accountType,
           submittedBy: emailInput.value.trim(),
-          details: `New ${accountType} account created from an existing-profile claim. User ID: ${credential.user.uid}`
+          details: `New ${accountType} account created from an existing-profile claim. User ID: ${credential.user.uid}`,
+          ...heardAboutFields('claim')
         });
+        await waitForAdminSignupEmail(adminEmail);
         if (!notice.ok) {
           credentialsMessage.textContent = `Your account is ready. ${notice.message} The admin email was only attempted and is not confirmed.`;
           const cont = document.getElementById('claim-notice-continue');
@@ -556,6 +651,7 @@
             age18Confirmed: true,
             rightsAcknowledgmentAccepted: true,
             promoUseAccepted: true,
+            ...heardAboutFields(),
             ...welcomeSeenPatch(),
             createdAt: serverTimestamp()
           });
@@ -593,7 +689,8 @@
           approvalStatus: needsApproval ? 'pending' : 'approved',
           published: !needsApproval,
           submittedAt: serverTimestamp(),
-          updatedAt: serverTimestamp()
+          updatedAt: serverTimestamp(),
+          ...heardAboutFields()
         };
 
         await setDoc(doc(db, 'profiles', createdUser.uid), profileData, { merge: true });
@@ -602,7 +699,8 @@
           accountType,
           activeProfileId: createdUser.uid,
           profileComplete: true,
-          updatedAt: serverTimestamp()
+          updatedAt: serverTimestamp(),
+          ...heardAboutFields()
         });
         await trackSignup('email', accountType);
         await updateProfile(createdUser, { displayName }).catch(error => console.warn('Firebase display name update failed:', error));
@@ -616,12 +714,13 @@
           message: signupNoticeMessage({ accountType, displayName, location: locationValue() })
         });
 
-        notifyAdminOfSignup({
+        const adminEmail = notifyAdminOfSignup({
           kind: 'signup',
           name: displayName,
           accountType,
           submittedBy: email,
-          details: `New ${accountType || 'member'} account and profile created and now live (auto-approved). User ID: ${createdUser.uid}`
+          details: `New ${accountType || 'member'} account and profile created and now live (auto-approved). User ID: ${createdUser.uid}`,
+          ...heardAboutFields()
         });
 
 
@@ -635,6 +734,7 @@
             : upgradeIntent
               ? 'plans.html?upgrade=1'
               : `profile.html?id=${encodeURIComponent(createdUser.uid)}&fresh=${Date.now()}`;
+        await waitForAdminSignupEmail(adminEmail);
         if (!notice.ok) {
           signupMessage.textContent = `Your free account is ready. ${notice.message} The admin email was only attempted and is not confirmed.`;
           const cont = document.getElementById('signup-notice-continue');
