@@ -9,7 +9,7 @@ function filledRows(pairs) {
   return pairs.filter(([, value]) => String(value ?? '').trim());
 }
 
-export async function sendAdminApprovalEmail({ kind = 'profile', name = 'New profile', accountType = '', submittedBy = '', details = '', band = '', title = '', btvType = '', type = '', videoUrl = '', videoLink = '', submitterEmail = '', genre = '', submitter = '' } = {}) {
+export async function sendAdminApprovalEmail({ kind = 'profile', name = 'New profile', accountType = '', submittedBy = '', details = '', heardAbout = '', heardAboutOther = '', band = '', title = '', btvType = '', type = '', videoUrl = '', videoLink = '', submitterEmail = '', genre = '', submitter = '' } = {}) {
   if (kind === 'btv' || kind === 'radio-song' || kind === 'station-id') {
     return sendQueueApprovalEmail({ kind, band, title, btvType, type, videoUrl, videoLink, submitterEmail, genre, submitter });
   }
@@ -42,6 +42,8 @@ export async function sendAdminApprovalEmail({ kind = 'profile', name = 'New pro
     accountType ? `Account type: ${accountType}` : '',
     submittedBy ? `Submitted by: ${submittedBy}` : '',
     details ? `Details: ${details}` : '',
+    heardAbout ? `How they heard about us: ${heardAbout}` : '',
+    heardAbout === 'Other' && heardAboutOther ? `More detail: ${heardAboutOther}` : '',
     '',
     `Review BANDtroductions admin: ${reviewUrl}`
   ].filter(Boolean);
@@ -49,6 +51,7 @@ export async function sendAdminApprovalEmail({ kind = 'profile', name = 'New pro
   try {
     const response = await fetch(FORM_ENDPOINT, {
       method: 'POST',
+      keepalive: true,
       headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json'
@@ -60,6 +63,8 @@ export async function sendAdminApprovalEmail({ kind = 'profile', name = 'New pro
         name,
         accountType,
         submittedBy,
+        ...(heardAbout ? { heardAbout } : {}),
+        ...(heardAboutOther ? { heardAboutOther } : {}),
         message: lines.join('\n')
       })
     });
@@ -105,6 +110,7 @@ async function sendQueueApprovalEmail({ kind, band, title, btvType, type, videoU
   try {
     const response = await fetch(FORM_ENDPOINT, {
       method: 'POST',
+      keepalive: true,
       headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json'
