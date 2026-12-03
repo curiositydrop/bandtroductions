@@ -120,7 +120,7 @@ if(location.pathname.endsWith('/community.html')){
   import('./community-welcome-links.js?v=1').catch(error=>console.error('Error linking welcome posts:',error));
 }
 if(location.pathname.endsWith('/profile.html')){import('./profile-owner-guard.js?v=2').catch(error=>console.error('Error loading profile ownership guard:',error));import('./profile-media-section.js?v=1').catch(error=>console.error('Error loading profile media section:',error));import('./admin-profile-controls.js?v=2').catch(error=>console.error('Error loading admin profile controls:',error))}
-if(location.pathname.endsWith('/profile-setup.html')){import('./profile-image-processing.js?v=2').catch(error=>console.error('Error loading profile image processing:',error));import('./profile-submission-flow.js?v=5').catch(error=>console.error('Error loading profile submission workflow:',error))}
+if(location.pathname.endsWith('/profile-setup.html')){import('./profile-image-processing.js?v=2').catch(error=>console.error('Error loading profile image processing:',error));import('./profile-submission-flow.js?v=6').catch(error=>console.error('Error loading profile submission workflow:',error))}
 if(location.pathname.endsWith('/profile-setup.html')&&new URLSearchParams(location.search).has('adminProfile'))import('./profile-admin-edit.js?v=2').catch(error=>console.error('Error loading admin profile editor:',error));
 function isSitePage(file){const page=(location.pathname.replace(/\/+$/,'')||'/').split('/').pop();const base=String(file).replace(/\.html$/,'');return page===file||page===base}
 if(isSitePage('bands.html'))import('./bands-live-directory.js?v=20261127-featured-instant').catch(error=>console.error('Error loading live Bands directory:',error));
