@@ -1,0 +1,1412 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+
+    function isGuestOrSignedIn() {
+      return request.auth != null;
+    }
+
+    function hasAdminEmail() {
+      return isSignedIn()
+        && 'email' in request.auth.token
+        && request.auth.token.email == "mbergeron79@gmail.com"
+        /* FINAL2: the real admin account (uid PJXufsvdCCgRpfKcLtxPH3jEQN83) has
+         * emailVerified=false in Firebase Auth, so also accept that exact
+         * uid. Any OTHER account using this email must still be verified. */
+        && (request.auth.token.email_verified == true
+            || request.auth.uid == "PJXufsvdCCgRpfKcLtxPH3jEQN83");
+    }
+
+    /*
+     * PROPOSED: fields only admins / Cloud Functions (Admin SDK) may set.
+     * Admin SDK bypasses rules, so the Stripe webhook and
+     * launch-partner grant keep working.
+     */
+    function billingKeys() {
+      return ["websitePlanStatus", "websitePlanStripeEventId",
+              "websitePlanUpdatedAt", "billingPlan", "artistPlan",
+              "websiteEnabled", "authorizedEmail",
+              "websiteActivatedAt", "launchPartner",
+              "launchPartnerGrantedAt", "billingEnforcement"];
+    }
+
+    function claimKeys() {
+      return ["claimEmail", "claimedByEmail", "claimMethod", "claimedAt",
+              "claimedLegacyProfile", "legacyPage"];
+    }
+
+    /*
+     * FINAL5: moderation / admin-only fields. Owners may not add, change
+     * or remove these on an existing profile (admin + Admin SDK only).
+     * published/approvalStatus are guarded separately below because the
+     * verified legacy-claim and pending-admin-claim paths set them.
+     * Inventoried from admin-managed-profiles.js, admin-profile-controls.js,
+     * profile-admin-edit.js, admin-auditions.js, gear-exchange.js.
+     */
+    function moderationKeys() {
+      return ["approvedAt", "approvedBy", "approved", "needsApproval",
+              "moderatedAt", "moderatedBy", "moderation",
+              "adminNote", "adminNoteUpdatedAt",
+              "reviewStatus", "reviewedAt", "reviewedBy", "rejectedAt",
+              "featured", "featuredAt", "featuredUntil"];
+    }
+
+    /* FINAL5: nobody but admin may grant isAdmin:true (false is allowed,
+     * admin-access.js writes isAdmin:false for normal accounts). */
+    function noSelfAdmin() {
+      return request.resource.data.get("isAdmin", false) != true
+        || resource.data.get("isAdmin", false) == true;
+    }
+
+    function hasVerifiedEmail() {
+      return isSignedIn()
+        && 'email' in request.auth.token
+        && request.auth.token.email_verified == true;
+    }
+
+    /*
+     * FINAL: the instant legacy claim (claim-profile.js) - verified
+     * email required. Used on create AND update so an existing
+     * account can still finalize a legitimate claim.
+     */
+    function isVerifiedLegacyClaim() {
+      return hasVerifiedEmail()
+        && request.auth.token.email == request.resource.data.claimEmail
+        && request.resource.data.claimedByEmail == request.auth.token.email
+        && request.resource.data.claimMethod == "matching-account-email"
+        && request.resource.data.claimedLegacyProfile == true
+        && request.resource.data.legacyPage is string
+        /* FINAL3: the claim email must match the server-side, admin-only
+         * record for this legacy page (legacyClaimEmails/{legacyPage}).
+         * The client-supplied claimEmail alone is no longer trusted. */
+        && request.resource.data.legacyPage.matches('^[A-Za-z0-9._-]{1,200}$')
+        && exists(/databases/$(database)/documents/legacyClaimEmails/$(request.resource.data.legacyPage))
+        && get(/databases/$(database)/documents/legacyClaimEmails/$(request.resource.data.legacyPage)).data.email is string
+        && get(/databases/$(database)/documents/legacyClaimEmails/$(request.resource.data.legacyPage)).data.email.lower()
+           == request.auth.token.email.lower()
+        && request.resource.data.accountType in ["band", "musician", "venue"]
+        && request.resource.data.published == true
+        && request.resource.data.approvalStatus == "approved";
+    }
+
+    /*
+     * FINAL: claim queued for admin review (claim-review-guard.js).
+     * Profile stays unpublished until an admin approves it.
+     */
+    function isPendingAdminClaim() {
+      return isSignedIn()
+        && request.resource.data.claimMethod
+           == "matching-account-email-pending-admin"
+        && request.resource.data.claimedByEmail
+           == request.auth.token.get("email", "")
+        && request.resource.data.published == false
+        && request.resource.data.approvalStatus == "pending";
+    }
+
+    function changesNone(keys) {
+      return !request.resource.data.diff(resource.data)
+                .affectedKeys().hasAny(keys);
+    }
+
+    function isAdmin() {
+      return hasAdminEmail();
+    }
+
+    /*
+     * ADMIN RECORDS
+     */
+    match /admins/{adminId} {
+      allow read, create, update, delete: if isAdmin();
+    }
+
+    /*
+     * PRIVATE USER ACCOUNT RECORDS
+     */
+    match /users/{userId} {
+      allow create: if isSignedIn()
+                    && request.auth.uid == userId;
+
+      allow read, update: if isSignedIn()
+                          && (
+                            request.auth.uid == userId
+                            || isAdmin()
+                          );
+
+      allow delete: if isAdmin();
+    }
+
+    /*
+     * COMMUNITY PROFILES
+     */
+    match /profiles/{profileId} {
+      allow read: if resource.data.published == true
+                  || (
+                    isSignedIn()
+                    && (
+                      request.auth.uid == profileId
+                      || resource.data.ownerId == request.auth.uid
+                      || isAdmin()
+                    )
+                  );
+
+      /* FINAL: isAdmin() so admin-claims.js approval can create a
+       * claimant's profile doc. Admins can already update any profile. */
+      allow create: if isAdmin()
+                    || (
+                    isSignedIn()
+                    && request.auth.uid == profileId
+                    && request.resource.data.ownerId == request.auth.uid
+                    && !request.resource.data.keys().hasAny(billingKeys())
+                    && request.resource.data.get("isAdmin", false) != true
+                    && (
+                      !request.resource.data.keys().hasAny(moderationKeys())
+                      || isVerifiedLegacyClaim()
+                    )
+                    && (
+                      /*
+                       * Normal fan / Scene Supporter account
+                       */
+                      (
+                        request.resource.data.accountType == "fan"
+                        && request.resource.data.published == true
+                        && request.resource.data.approvalStatus == "approved"
+                        && request.resource.data.get("claimedLegacyProfile", false) != true
+                      )
+
+                      ||
+
+                      /*
+                       * FINAL4: brand-new band / musician / venue signup
+                       * goes live immediately (own uid doc only). Not a
+                       * claim: no claim markers, no admin-approval fields.
+                       */
+                      (
+                        request.resource.data.accountType in ["band", "musician", "venue"]
+                        && request.resource.data.published == true
+                        && request.resource.data.approvalStatus == "approved"
+                        && !request.resource.data.keys().hasAny(claimKeys())
+                        && !request.resource.data.keys().hasAny(["approvedBy", "approvedAt"])
+                      )
+
+                      ||
+
+                      /*
+                       * Normal band, musician or venue submission
+                       */
+                      (
+                        request.resource.data.accountType != "fan"
+                        && request.resource.data.published == false
+                        && request.resource.data.approvalStatus == "pending"
+                      )
+
+                      ||
+
+                      /*
+                       * Email-matched legacy profile claim (verified email)
+                       */
+                      isVerifiedLegacyClaim()
+                    )
+                    );
+
+      allow update: if isAdmin()
+                    || (
+                      isSignedIn()
+                      && request.auth.uid == profileId
+                      && resource.data.ownerId == request.auth.uid
+                      && request.resource.data.ownerId == request.auth.uid
+                      && changesNone(billingKeys())
+                      /* FINAL5: owners cannot touch moderation fields */
+                      && noSelfAdmin()
+                      && (
+                        changesNone(moderationKeys())
+                        || isVerifiedLegacyClaim()
+                      )
+                      && (
+                        (
+                          changesNone(claimKeys())
+                          && (
+                            /*
+                             * Claimed legacy profiles remain approved
+                             * (only if already approved - no self-publish)
+                             */
+                            (
+                              resource.data.claimedLegacyProfile == true
+                              && resource.data.approvalStatus == "approved"
+                              && request.resource.data.claimedLegacyProfile == true
+                              && request.resource.data.published == true
+                              && request.resource.data.approvalStatus == "approved"
+                            )
+
+                            ||
+
+                            /*
+                             * Standard profile updates cannot change approval
+                             */
+                            (
+                              request.resource.data.published
+                                 == resource.data.published
+                              && request.resource.data.approvalStatus
+                                 == resource.data.approvalStatus
+                            )
+                          )
+                        )
+                        || isVerifiedLegacyClaim()
+                        || isPendingAdminClaim()
+                        /*
+                         * Clearing claim markers (admin-access.js
+                         * normalization) cannot publish anything.
+                         */
+                        || (
+                          request.resource.data.get("claimedLegacyProfile", false) == false
+                          && request.resource.data.published == resource.data.published
+                          && request.resource.data.approvalStatus == resource.data.approvalStatus
+                        )
+                      )
+                    );
+
+      allow delete: if isAdmin();
+    }
+
+    /*
+     * FINAL3: server-side legacy page -> owner email map used by
+     * isVerifiedLegacyClaim(). Admin-only; emails are not public.
+     */
+    match /legacyClaimEmails/{page} {
+      allow read, write: if isAdmin();
+    }
+
+    /*
+     * EXISTING PROFILE OWNERSHIP CLAIMS
+     */
+    match /profileClaims/{claimId} {
+      allow create: if isSignedIn()
+                    && request.resource.data.claimantId == request.auth.uid
+                    && request.resource.data.status == "pending";
+
+      allow read: if isSignedIn()
+                  && (
+                    resource.data.claimantId == request.auth.uid
+                    || isAdmin()
+                  );
+
+      allow update, delete: if isAdmin();
+    }
+
+    /*
+     * EXISTING BAND PROFILE COLLECTION
+     */
+    match /bandProfiles/{bandId} {
+      allow read: if true;
+
+      allow create: if isAdmin()
+                    || (
+                      isSignedIn()
+                      && request.resource.data.ownerId == request.auth.uid
+                      && !request.resource.data.keys().hasAny(billingKeys())
+                    );
+
+      allow update: if isAdmin()
+                    || (
+                      isSignedIn()
+                      && resource.data.ownerId == request.auth.uid
+                      && request.resource.data.ownerId == request.auth.uid
+                      && changesNone(billingKeys())
+                      /* FINAL5 */
+                      && changesNone(moderationKeys())
+                      && noSelfAdmin()
+                    );
+
+      allow delete: if isAdmin();
+    }
+
+    /*
+     * PROPOSED: PRIVATE ACCOUNT FIELDS (owner + admin only)
+     * profiles/{pid}/private/account holds claim emails,
+     * profile email and billing metadata. Billing keys are
+     * written only by Cloud Functions (Admin SDK) or admin.
+     */
+    match /profiles/{pid}/private/{docId} {
+      function ownsParentProfile() {
+        return isSignedIn()
+          && (
+            request.auth.uid == pid
+            || get(
+              /databases/$(database)/documents/profiles/$(pid)
+            ).data.ownerId == request.auth.uid
+          );
+      }
+
+      allow read: if isAdmin() || ownsParentProfile();
+
+      allow create: if isAdmin()
+                    || (
+                      ownsParentProfile()
+                      && !request.resource.data.keys().hasAny(billingKeys())
+                    );
+
+      allow update: if isAdmin()
+                    || (
+                      ownsParentProfile()
+                      && changesNone(billingKeys())
+                    );
+
+      allow delete: if isAdmin();
+    }
+
+    match /bandProfiles/{bid}/private/{docId} {
+      allow read, write: if isAdmin();
+    }
+
+    /*
+     * PROFILE MEDIA DATABASE RECORDS
+     */
+    match /media/{mediaId} {
+      allow read: if true;
+
+      allow create: if isSignedIn()
+                    && (
+                      request.resource.data.ownerId == request.auth.uid
+                      || isAdmin()
+                    )
+                    && request.resource.data.published == true
+                    && (
+                      request.resource.data.mediaType == "image"
+                      || request.resource.data.mediaType == "video"
+                    );
+
+      allow update: if isSignedIn()
+                    && (
+                      (
+                        resource.data.ownerId == request.auth.uid
+                        && request.resource.data.ownerId == request.auth.uid
+                      )
+                      || (
+                        isAdmin()
+                        && request.resource.data.ownerId
+                           == resource.data.ownerId
+                      )
+                    );
+
+      allow delete: if isSignedIn()
+                    && (
+                      resource.data.ownerId == request.auth.uid
+                      || isAdmin()
+                    );
+    }
+
+    /*
+     * COMMUNITY POSTS
+     */
+    match /posts/{postId} {
+      allow read: if true;
+
+      allow create: if isSignedIn()
+                    && request.resource.data.authorId == request.auth.uid
+                    && request.resource.data.published == true
+                    /* FINAL4: welcome posts only for your own profile
+                     * (or by admin), at the canonical welcome_{id} doc. */
+                    && (
+                      (
+                        !postId.matches('^welcome_.*')
+                        && !request.resource.data.keys().hasAny(["welcomedProfileId", "systemPost"])
+                      )
+                      || isAdmin()
+                      || (
+                        postId == 'welcome_' + request.auth.uid
+                        && request.resource.data.welcomedProfileId == request.auth.uid
+                      )
+                    );
+
+      allow update: if isSignedIn()
+                    && (
+                      resource.data.authorId == request.auth.uid
+                      || isAdmin()
+                    )
+                    && request.resource.data.authorId
+                       == resource.data.authorId;
+
+      allow delete: if isSignedIn()
+                    && (
+                      resource.data.authorId == request.auth.uid
+                      || isAdmin()
+                    );
+
+      /*
+       * COMMENTS
+       */
+      match /comments/{commentId} {
+        allow read: if true;
+
+        allow create: if isSignedIn()
+                      && request.resource.data.authorId == request.auth.uid
+                      && request.resource.data.postId == postId
+                      && request.resource.data.published == true;
+
+        allow update: if isSignedIn()
+                      && (
+                        resource.data.authorId == request.auth.uid
+                        || isAdmin()
+                      )
+                      && request.resource.data.authorId
+                         == resource.data.authorId
+                      && request.resource.data.postId
+                         == resource.data.postId;
+
+        allow delete: if isSignedIn()
+                      && (
+                        resource.data.authorId == request.auth.uid
+                        || get(
+                          /databases/$(database)/documents/posts/$(postId)
+                        ).data.authorId == request.auth.uid
+                        || isAdmin()
+                      );
+        /*
+ * COMMENT ROCK ON REACTIONS
+ */
+match /reactions/{userId} {
+  allow read: if true;
+
+  allow create: if isSignedIn()
+                && request.auth.uid == userId
+                && request.resource.data.userId == request.auth.uid
+                && request.resource.data.keys()
+                   .hasOnly(["userId", "createdAt"])
+                && request.resource.data.createdAt is timestamp;
+
+  allow update: if false;
+
+  allow delete: if isSignedIn()
+                && (
+                  request.auth.uid == userId
+                  || get(
+                    /databases/$(database)/documents/posts/$(postId)/comments/$(commentId)
+                  ).data.authorId == request.auth.uid
+                  || get(
+                    /databases/$(database)/documents/posts/$(postId)
+                  ).data.authorId == request.auth.uid
+                  || isAdmin()
+                );
+}
+      }
+
+      /*
+       * ROCK ON REACTIONS
+       */
+      match /reactions/{userId} {
+        allow read: if true;
+
+        allow create: if isSignedIn()
+                      && request.auth.uid == userId
+                      && request.resource.data.userId == request.auth.uid;
+
+        allow update: if isSignedIn()
+                      && request.auth.uid == userId
+                      && resource.data.userId == request.auth.uid
+                      && request.resource.data.userId == request.auth.uid;
+
+        allow delete: if isSignedIn()
+                      && (
+                        request.auth.uid == userId
+                        || get(
+                          /databases/$(database)/documents/posts/$(postId)
+                        ).data.authorId == request.auth.uid
+                        || isAdmin()
+                      );
+      }
+    }
+
+    /*
+     * PROFILE FOLLOWS
+     */
+    match /follows/{followId} {
+      allow read: if isSignedIn();
+
+      allow create: if isSignedIn()
+                    && request.resource.data.followerId == request.auth.uid
+                    && request.resource.data.targetId is string;
+
+      allow update: if isSignedIn()
+                    && resource.data.followerId == request.auth.uid
+                    && request.resource.data.followerId
+                       == resource.data.followerId
+                    && request.resource.data.targetId
+                       == resource.data.targetId;
+
+      allow delete: if isSignedIn()
+                    && (
+                      resource.data.followerId == request.auth.uid
+                      || isAdmin()
+                    );
+    }
+
+    /*
+     * FAVORITE PROFILES
+     */
+    match /favorites/{favoriteId} {
+      allow read: if isSignedIn();
+
+      allow create: if isSignedIn()
+                    && request.resource.data.userId == request.auth.uid
+                    && request.resource.data.targetId is string;
+
+      allow update: if isSignedIn()
+                    && resource.data.userId == request.auth.uid
+                    && request.resource.data.userId == resource.data.userId
+                    && request.resource.data.targetId
+                       == resource.data.targetId;
+
+      allow delete: if isSignedIn()
+                    && (
+                      resource.data.userId == request.auth.uid
+                      || isAdmin()
+                    );
+    }
+
+    /*
+     * FOLLOWER NOTIFICATION MARKERS
+     */
+    match /postFollowerNotifications/{markerId} {
+      allow read: if isSignedIn()
+                  && (
+                    resource.data.recipientId == request.auth.uid
+                    || (
+                      resource.data.postId is string
+                      && get(
+                        /databases/$(database)/documents/posts/$(resource.data.postId)
+                      ).data.authorId == request.auth.uid
+                    )
+                    || isAdmin()
+                  );
+
+      allow create: if isSignedIn()
+                    && request.resource.data.postId is string
+                    && request.resource.data.recipientId is string
+                    && get(
+                      /databases/$(database)/documents/posts/$(request.resource.data.postId)
+                    ).data.authorId == request.auth.uid;
+
+      allow update: if false;
+
+      allow delete: if isAdmin();
+    }
+
+    /*
+     * NOTIFICATIONS
+     */
+    match /notifications/{notificationId} {
+
+      function ownsNotificationProfile() {
+        return isSignedIn()
+          && resource.data.recipientId is string
+          && exists(
+            /databases/$(database)/documents/profiles/$(resource.data.recipientId)
+          )
+          && get(
+            /databases/$(database)/documents/profiles/$(resource.data.recipientId)
+          ).data.ownerId == request.auth.uid;
+      }
+
+      allow read: if isSignedIn()
+                  && (
+                    resource.data.recipientId == request.auth.uid
+                    || ownsNotificationProfile()
+                    || isAdmin()
+                  );
+
+      allow create: if isSignedIn()
+                    && request.resource.data.actorId == request.auth.uid
+                    && request.resource.data.recipientId is string
+                    && request.resource.data.actorId is string
+                    && request.resource.data.type is string
+                    && request.resource.data.message is string
+                    && request.resource.data.read == false;
+
+      allow update: if isSignedIn()
+                    && (
+                      resource.data.recipientId == request.auth.uid
+                      || ownsNotificationProfile()
+                      || isAdmin()
+                    )
+                    && request.resource.data.recipientId
+                       == resource.data.recipientId
+                    && request.resource.data.actorId
+                       == resource.data.actorId
+                    && request.resource.data.type
+                       == resource.data.type
+                    && request.resource.data.message
+                       == resource.data.message
+                    && request.resource.data.linkUrl
+                       == resource.data.linkUrl;
+
+      allow delete: if isSignedIn()
+                    && (
+                      resource.data.recipientId == request.auth.uid
+                      || ownsNotificationProfile()
+                      || isAdmin()
+                    );
+    }
+    /*
+     * PRIVATE DIRECT MESSAGING
+     *
+     * Conversations and messages are visible ONLY
+     * to users participating in that conversation.
+     */
+    match /conversations/{conversationId} {
+
+      function isConversationParticipant() {
+        return isSignedIn()
+          && resource.data.participants is list
+          && request.auth.uid in resource.data.participants;
+      }
+
+      function isIncomingConversationParticipant() {
+        return isSignedIn()
+          && request.resource.data.participants is list
+          && request.resource.data.participants.size() == 2
+          && request.auth.uid in request.resource.data.participants;
+      }
+
+      /*
+       * A user may only see conversations they belong to.
+       */
+      allow read: if isConversationParticipant();
+
+      /*
+       * Starting a conversation requires exactly two participants,
+       * and the logged-in user must be one of them.
+       */
+      allow create: if isIncomingConversationParticipant();
+
+      /*
+       * Participants cannot alter who is in an existing conversation.
+       *
+       * They can update:
+       * - read status
+       * - last-message preview
+       * - participant/profile display metadata
+       * - timestamps
+       */
+      allow update: if isConversationParticipant()
+                    && request.resource.data.participants
+                       == resource.data.participants
+                    && request.resource.data
+                       .diff(resource.data)
+                       .affectedKeys()
+                       .hasOnly([
+                         "participantProfiles",
+                         "participantNames",
+                         "updatedAt",
+                         "readAt",
+                         "lastMessage",
+                         "lastSenderId"
+                       ])
+                    && (
+                      !request.resource.data
+                        .diff(resource.data)
+                        .affectedKeys()
+                        .hasAny(["lastSenderId"])
+                      ||
+                      request.resource.data.lastSenderId
+                        == request.auth.uid
+                    );
+
+      allow delete: if isAdmin();
+
+      /*
+       * PRIVATE MESSAGES INSIDE A CONVERSATION
+       */
+      match /messages/{messageId} {
+
+        function isMessageParticipant() {
+          return isSignedIn()
+            && exists(
+              /databases/$(database)/documents/conversations/$(conversationId)
+            )
+            && request.auth.uid in get(
+              /databases/$(database)/documents/conversations/$(conversationId)
+            ).data.participants;
+        }
+
+        /*
+         * Only conversation participants can read messages.
+         */
+        allow read: if isMessageParticipant();
+
+        /*
+         * Users can only send messages as themselves.
+         */
+        allow create: if isMessageParticipant()
+                      && request.resource.data.senderId
+                         == request.auth.uid
+                      && request.resource.data.text is string
+                      && request.resource.data.text.size() > 0
+                      && request.resource.data.text.size() <= 2000;
+
+        /*
+         * Sent messages are immutable.
+         */
+        allow update: if false;
+
+        allow delete: if isAdmin()
+                      || (
+                        isMessageParticipant()
+                        && resource.data.senderId == request.auth.uid
+                      );
+      }
+    }
+    /*
+     * PRIVATE MESSAGE INBOX INDEX
+     */
+    match /messageInboxes/{userId}/items/{conversationId} {
+
+      function inboxConversationExists() {
+        return exists(
+          /databases/$(database)/documents/conversations/$(conversationId)
+        );
+      }
+
+      function isInboxConversationParticipant() {
+        return isSignedIn()
+          && inboxConversationExists()
+          && request.auth.uid in get(
+            /databases/$(database)/documents/conversations/$(conversationId)
+          ).data.participants;
+      }
+
+      function inboxOwnerIsParticipant() {
+        return inboxConversationExists()
+          && userId in get(
+            /databases/$(database)/documents/conversations/$(conversationId)
+          ).data.participants;
+      }
+
+      /*
+       * Only the owner can read their inbox.
+       */
+      allow read: if isSignedIn()
+                  && request.auth.uid == userId;
+
+      /*
+       * Either participant may create/update an inbox index
+       * for one of the two people in that conversation.
+       */
+      allow create, update: if isInboxConversationParticipant()
+                            && inboxOwnerIsParticipant()
+                            && request.resource.data.ownerId == userId
+                            && request.resource.data.conversationId
+                               == conversationId;
+
+      allow delete: if (
+                      isSignedIn()
+                      && request.auth.uid == userId
+                    )
+                    || isAdmin();
+    }
+    /*
+ * HOMEPAGE PAGE VIEW COUNTER
+ */
+match /siteStats/{statId} {
+  allow read: if true;
+
+  allow create: if statId == "homepage"
+                && request.resource.data.keys()
+                   .hasOnly(["views", "updatedAt"])
+                && request.resource.data.views == 11001;
+
+  allow update: if statId == "homepage"
+                && request.resource.data.keys()
+                   .hasOnly(["views", "updatedAt"])
+                && request.resource.data.views
+                   == resource.data.views + 1;
+
+  allow delete: if isAdmin();
+}
+/*
+ * BANDTRODUCTIONS RADIO PROGRAMMING
+ *
+ * Anyone may read the current/scheduled station programming
+ * so the public radio players can determine what is on air.
+ *
+ * Only the BANDtroductions admin may create, edit,
+ * activate, disable, or delete playlists.
+ */
+match /radioPlaylists/{playlistId} {
+  allow read: if true;
+
+  allow create, update, delete: if isAdmin();
+}
+match /radioStationIds/{stationId} {
+  allow read: if true;
+  allow create, update, delete: if isAdmin();
+}
+
+/*
+ * MEMBER STATION ID SUBMISSIONS
+ * Members submit privately for admin review.
+ * Only admin can read, approve, reject, or delete.
+ */
+match /radioStationIdSubmissions/{submissionId} {
+  allow create: if isSignedIn()
+    && exists(
+      /databases/$(database)/documents/users/$(request.auth.uid)
+    )
+    && request.resource.data.keys().hasOnly([
+      "submittedByUid",
+      "personName",
+      "artist",
+      "title",
+      "customTitle",
+      "durationSeconds",
+      "audioStoragePath",
+      "status",
+      "submittedAt"
+    ])
+    && request.resource.data.keys().hasAll([
+      "submittedByUid",
+      "personName",
+      "artist",
+      "title",
+      "customTitle",
+      "durationSeconds",
+      "audioStoragePath",
+      "status",
+      "submittedAt"
+    ])
+    && request.resource.data.submittedByUid == request.auth.uid
+    && request.resource.data.personName is string
+    && request.resource.data.personName.size() > 0
+    && request.resource.data.personName.size() <= 100
+    && request.resource.data.artist is string
+    && request.resource.data.artist.size() > 0
+    && request.resource.data.artist.size() <= 100
+    && request.resource.data.title is string
+    && request.resource.data.title.size() > 0
+    && request.resource.data.title.size() <= 220
+    && request.resource.data.customTitle is string
+    && request.resource.data.customTitle.size() > 0
+    && request.resource.data.customTitle.size() <= 100
+    && request.resource.data.durationSeconds is number
+    && request.resource.data.durationSeconds > 0
+    && request.resource.data.durationSeconds <= 60
+    && request.resource.data.audioStoragePath is string
+    && request.resource.data.audioStoragePath.matches(
+      'station-id-submissions/' + request.auth.uid +
+      '/station-id-[a-zA-Z0-9-]+[.](mp3|m4a|wav|aac)'
+    )
+    && request.resource.data.status == "pending"
+    && request.resource.data.submittedAt == request.time;
+
+  allow read, update, delete: if isAdmin();
+}
+
+/*
+ * RADIO SONG SUBMISSIONS
+ * Signed-in members may submit only as themselves.
+ * Only admin may review/manage them.
+ */
+match /radioSubmissions/{submissionId} {
+  allow create: if request.auth != null
+                && request.resource.data.submittedByUid == request.auth.uid;
+
+  allow read, update, delete: if isAdmin();
+}
+
+/*
+ * APPROVED RADIO SONGS
+ */
+match /radioApprovedTracks/{trackId} {
+  allow read, create, update, delete: if isAdmin();
+}
+
+/*
+ * REJECTED RADIO SONGS
+ */
+match /radioRejected/{submissionId} {
+  allow read, create, update, delete: if isAdmin();
+}
+/*
+ * GEAR EXCHANGE LISTINGS
+ */
+match /gearListings/{listingId} {
+  allow read: if resource.data.published == true
+              || (
+                isSignedIn()
+                && (
+                  resource.data.sellerId == request.auth.uid
+                  || isAdmin()
+                )
+              );
+
+  allow create: if isSignedIn()
+                && request.resource.data.sellerId == request.auth.uid
+                && request.resource.data.published == true
+                && request.resource.data.status == "active"
+                && request.resource.data.featured == false
+                && request.resource.data.premiumRequested is bool
+                && request.resource.data.expiresAt is timestamp;
+
+  allow update: if isAdmin()
+                && request.resource.data.sellerId
+                   == resource.data.sellerId
+                ||
+
+                (
+                  isSignedIn()
+                  && resource.data.sellerId == request.auth.uid
+                  && request.resource.data.sellerId
+                     == resource.data.sellerId
+                  && request.resource.data
+                     .diff(resource.data)
+                     .affectedKeys()
+                     .hasOnly([
+                       "status",
+                       "published",
+                       "soldAt",
+                       "expiresAt",
+                       "renewedAt",
+                       "removedAt",
+                       "updatedAt",
+                       "communityPostId"
+                     ])
+                );
+
+  allow delete: if isAdmin();
+}
+
+/*
+ * GEAR EXCHANGE REPORTS
+ */
+match /gearReports/{reportId} {
+  allow create: if isSignedIn()
+                && request.resource.data.reporterId == request.auth.uid
+                && request.resource.data.status == "open";
+
+  allow read, update, delete: if isAdmin();
+}
+/*
+ * PRIVATE MERCH STORE APPLICATIONS
+ */
+match /merchStores/{storeId} {
+
+  function ownsBandProfile() {
+    return isSignedIn()
+      && exists(
+        /databases/$(database)/documents/profiles/$(storeId)
+      )
+      && get(
+        /databases/$(database)/documents/profiles/$(storeId)
+      ).data.ownerId == request.auth.uid
+      && get(
+        /databases/$(database)/documents/profiles/$(storeId)
+      ).data.accountType == "band"
+      && get(
+        /databases/$(database)/documents/profiles/$(storeId)
+      ).data.published == true;
+  }
+
+  function validStoreDetails() {
+    return request.resource.data.bandName is string
+      && request.resource.data.bandName.size() > 0
+      && request.resource.data.bandName.size() <= 120
+      && request.resource.data.coverImageUrl is string
+      && request.resource.data.contactEmail is string
+      && request.resource.data.contactEmail.size() > 3
+      && request.resource.data.contactEmail.size() <= 200
+      && request.resource.data.websiteUrl is string
+      && request.resource.data.websiteUrl.size() <= 1000
+      && request.resource.data.storeDescription is string
+      && request.resource.data.storeDescription.size() <= 500
+      && request.resource.data.sellerAgreementAccepted == true
+      && request.resource.data.sellerAgreementAcceptedAt is timestamp
+      && request.resource.data.updatedAt is timestamp
+      && request.resource.data.subscriptionPrice == 15
+      && request.resource.data.introPrice == 0
+      && request.resource.data.introMonths == 2
+      && request.resource.data.renewalPrice == 15
+      && request.resource.data.offerCode
+         == "two-months-free-then-15-monthly";
+  }
+
+  allow read: if isAdmin()
+              || (
+                isSignedIn()
+                && resource.data.ownerId == request.auth.uid
+              );
+
+  allow create: if isAdmin()
+                || (
+                  ownsBandProfile()
+                  && request.resource.data.keys().hasOnly([
+                    "ownerId",
+                    "profileId",
+                    "bandName",
+                    "coverImageUrl",
+                    "contactEmail",
+                    "websiteUrl",
+                    "storeDescription",
+                    "sellerAgreementAccepted",
+                    "sellerAgreementAcceptedAt",
+                    "subscriptionStatus",
+                    "subscriptionPrice",
+                    "introPrice",
+                    "introMonths",
+                    "renewalPrice",
+                    "offerCode",
+                    "applicationStatus",
+                    "published",
+                    "createdAt",
+                    "updatedAt"
+                  ])
+                  && request.resource.data.ownerId == request.auth.uid
+                  && request.resource.data.profileId == storeId
+                  && request.resource.data.subscriptionStatus == "pending"
+                  && request.resource.data.applicationStatus == "pending"
+                  && request.resource.data.published == false
+                  && request.resource.data.createdAt is timestamp
+                  && validStoreDetails()
+                );
+
+  allow update: if isAdmin()
+                || (
+                  ownsBandProfile()
+                  && resource.data.ownerId == request.auth.uid
+                  && request.resource.data.ownerId
+                     == resource.data.ownerId
+                  && request.resource.data.profileId
+                     == resource.data.profileId
+                  && request.resource.data
+                     .diff(resource.data)
+                     .affectedKeys()
+                     .hasOnly([
+                       "bandName",
+                       "coverImageUrl",
+                       "contactEmail",
+                       "websiteUrl",
+                       "storeDescription",
+                       "sellerAgreementAccepted",
+                       "sellerAgreementAcceptedAt",
+                       "subscriptionPrice",
+                       "introPrice",
+                       "introMonths",
+                       "renewalPrice",
+                       "offerCode",
+                       "updatedAt"
+                     ])
+                  && validStoreDetails()
+                );
+
+  allow delete: if isAdmin();
+}
+
+/*
+ * PUBLIC APPROVED MERCH STOREFRONTS
+ */
+match /merchStorefronts/{storeId} {
+
+  function ownerCanPublishStorefront() {
+    return isSignedIn()
+      && exists(
+        /databases/$(database)/documents/merchStores/$(storeId)
+      )
+      && get(
+        /databases/$(database)/documents/merchStores/$(storeId)
+      ).data.ownerId == request.auth.uid
+      && get(
+        /databases/$(database)/documents/merchStores/$(storeId)
+      ).data.published == true;
+  }
+
+  function validPublicStorefront() {
+    return request.resource.data.keys().hasOnly([
+             "profileId",
+             "bandName",
+             "coverImageUrl",
+             "websiteUrl",
+             "storeDescription",
+             "published",
+             "updatedAt"
+           ])
+      && request.resource.data.profileId == storeId
+      && request.resource.data.bandName is string
+      && request.resource.data.bandName.size() > 0
+      && request.resource.data.bandName.size() <= 120
+      && request.resource.data.coverImageUrl is string
+      && request.resource.data.websiteUrl is string
+      && request.resource.data.websiteUrl.size() <= 1000
+      && request.resource.data.storeDescription is string
+      && request.resource.data.storeDescription.size() <= 500
+      && request.resource.data.published == true
+      && request.resource.data.updatedAt is timestamp;
+  }
+
+  allow read: if resource.data.published == true
+              || isAdmin()
+              || ownerCanPublishStorefront();
+
+  allow create, update: if isAdmin()
+                        || (
+                          ownerCanPublishStorefront()
+                          && validPublicStorefront()
+                        );
+
+  allow delete: if isAdmin();
+}
+
+/*
+ * MERCH PRODUCTS
+ */
+match /merchProducts/{productId} {
+
+  function ownsProductStore(storeId) {
+    return isSignedIn()
+      && exists(
+        /databases/$(database)/documents/merchStores/$(storeId)
+      )
+      && get(
+        /databases/$(database)/documents/merchStores/$(storeId)
+      ).data.ownerId == request.auth.uid;
+  }
+
+  function productStoreIsPublic(storeId) {
+    return exists(
+             /databases/$(database)/documents/merchStorefronts/$(storeId)
+           )
+      && get(
+        /databases/$(database)/documents/merchStorefronts/$(storeId)
+      ).data.published == true;
+  }
+
+  allow read: if isAdmin()
+              || ownsProductStore(resource.data.storeId)
+              || (
+                resource.data.published == true
+                && productStoreIsPublic(resource.data.storeId)
+              );
+
+  allow create: if isAdmin()
+                || (
+                  isSignedIn()
+                  && request.resource.data.ownerId == request.auth.uid
+                  && ownsProductStore(
+                    request.resource.data.storeId
+                  )
+                  && request.resource.data.keys().hasOnly([
+                    "storeId",
+                    "ownerId",
+                    "bandName",
+                    "name",
+                    "price",
+                    "description",
+                    "options",
+                    "buyUrl",
+                    "imageUrl",
+                    "published",
+                    "sortOrder",
+                    "createdAt",
+                    "updatedAt"
+                  ])
+                  && request.resource.data.storeId is string
+                  && request.resource.data.bandName is string
+                  && request.resource.data.name is string
+                  && request.resource.data.name.size() > 0
+                  && request.resource.data.name.size() <= 100
+                  && request.resource.data.price is string
+                  && request.resource.data.price.size() > 0
+                  && request.resource.data.price.size() <= 40
+                  && request.resource.data.description is string
+                  && request.resource.data.description.size() <= 500
+                  && request.resource.data.options is string
+                  && request.resource.data.options.size() <= 200
+                  && request.resource.data.buyUrl is string
+                  && request.resource.data.buyUrl.size() <= 1000
+                  && request.resource.data.imageUrl is string
+                  && request.resource.data.imageUrl.size() <= 2000
+                  && request.resource.data.published is bool
+                  && request.resource.data.sortOrder is int
+                  && request.resource.data.sortOrder >= 1
+                  && request.resource.data.sortOrder <= 20
+                  && request.resource.data.createdAt is timestamp
+                  && request.resource.data.updatedAt is timestamp
+                );
+
+    allow update: if isAdmin()
+                || (
+                  ownsProductStore(resource.data.storeId)
+                  && request.resource.data.ownerId
+                     == resource.data.ownerId
+                  && request.resource.data.storeId
+                     == resource.data.storeId
+                  && request.resource.data
+                     .diff(resource.data)
+                     .affectedKeys()
+                     .hasOnly([
+                       "name",
+                       "price",
+                       "description",
+                       "options",
+                       "buyUrl",
+                       "imageUrl",
+                       "published",
+                       "updatedAt"
+                     ])
+                  && request.resource.data.name is string
+                  && request.resource.data.name.size() > 0
+                  && request.resource.data.name.size() <= 100
+                  && request.resource.data.price is string
+                  && request.resource.data.price.size() > 0
+                  && request.resource.data.price.size() <= 40
+                  && request.resource.data.description is string
+                  && request.resource.data.description.size() <= 500
+                  && request.resource.data.options is string
+                  && request.resource.data.options.size() <= 200
+                  && request.resource.data.buyUrl is string
+                  && request.resource.data.buyUrl.size() <= 1000
+                  && request.resource.data.imageUrl is string
+                  && request.resource.data.imageUrl.size() <= 2000
+                  && request.resource.data.published is bool
+                  && request.resource.data.updatedAt is timestamp
+                );
+
+  allow delete: if isAdmin()
+                || ownsProductStore(resource.data.storeId);
+}
+/*
+ * AUDITION ROOM SUBMISSIONS
+ */
+match /auditions/{auditionId} {
+
+  /*
+   * Public can read approved/published auditions.
+   * Admin can read everything, including pending submissions.
+   * The submitting member can also read their own submission.
+   */
+  allow read: if (
+                resource.data.published == true
+                && resource.data.approved == true
+                && resource.data.reviewStatus == "approved"
+              )
+              || (
+                isSignedIn()
+                && resource.data.ownerId == request.auth.uid
+              )
+              || isAdmin();
+
+  /*
+   * Signed-in members may submit only as themselves.
+   * New submissions must enter the admin review queue.
+   */
+  allow create: if isSignedIn()
+                && request.resource.data.ownerId == request.auth.uid
+                && request.resource.data.submittedByUid == request.auth.uid
+                && request.resource.data.type in ["musician", "band"]
+                && request.resource.data.videoUrl is string
+                && request.resource.data.videoStoragePath is string
+                && request.resource.data.approved == false
+                && request.resource.data.published == false
+                && request.resource.data.reviewStatus == "pending";
+
+  /*
+   * Only admin can approve, reject or otherwise modify submissions.
+   */
+  allow update, delete: if isAdmin();
+}
+    /*
+     * EVERYTHING ELSE IS BLOCKED
+     */
+
+    /* ===== BOTW revamp (proposed, not deployed) ===== */
+    function botwWeekStart(weekId) {
+      return timestamp.date(int(weekId[0:4]), int(weekId[5:7]), int(weekId[8:10]));
+    }
+    // Monday 04:00Z (EDT midnight) .. Sunday 05:00Z (EST Sat 23:59:59 + 1s). Client enforces exact ET times.
+    function botwWeekOpen(weekId) {
+      return weekId is string && weekId.matches('^20[0-9]{2}-[01][0-9]-[0-3][0-9]$')
+        && weekId >= "2026-11-09"
+        && botwWeekStart(weekId).dayOfWeek() == 1
+        && request.time >= botwWeekStart(weekId) + duration.value(4, 'h')
+        && request.time < botwWeekStart(weekId) + duration.value(149, 'h')
+        && !exists(/databases/$(database)/documents/botwRounds/$(weekId));
+    }
+    function botwBandId(b) { return b is string && b.matches('^[a-z0-9-]{1,80}$'); }
+
+    match /botwVotes/{voteId} {
+      allow read: if true;
+      allow create: if isGuestOrSignedIn()
+        && request.resource.data.keys().hasOnly(['weekId', 'bandId', 'uid', 'createdAt'])
+        && request.resource.data.keys().hasAll(['weekId', 'bandId', 'uid', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && voteId == request.resource.data.weekId + '_' + request.auth.uid
+        && botwBandId(request.resource.data.bandId)
+        && request.resource.data.createdAt == request.time
+        && botwWeekOpen(request.resource.data.weekId);
+      allow update, delete: if hasAdminEmail();
+    }
+
+    // Legacy anonymous per-band cheer counter. Display-only, used for rounds BEFORE 2026-12-07.
+    // Closed for 2026-12-07 and later: those rounds use botwCheerEntries below.
+    match /botwCheers/{cheerId} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['weekId', 'bandId', 'count'])
+        && cheerId == request.resource.data.weekId + '_' + request.resource.data.bandId
+        && botwBandId(request.resource.data.bandId)
+        && request.resource.data.count == 1
+        && request.resource.data.weekId < "2026-12-07"
+        && botwWeekOpen(request.resource.data.weekId);
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['count'])
+        && request.resource.data.count == resource.data.count + 1
+        && resource.data.weekId < "2026-12-07"
+        && botwWeekOpen(resource.data.weekId);
+      allow delete: if hasAdminEmail();
+    }
+
+    // Per-voter cheers (rounds from 2026-12-07). Each cheer is one doc worth 0.25 of a vote:
+    //   botwCheerEntries/{weekId}_{uid}_{n}, n = 1..4.
+    // uid is the same identity used for votes (member account, or the botw-guest anonymous uid).
+    // Create-only. Cheer n can only be written once cheer n-1 exists, and n can't exceed 4,
+    // so one uid can never hold more than 4 cheers in a round (across all bands).
+    function botwCheerId(weekId, uid, n) { return weekId + '_' + uid + '_' + string(n); }
+    match /botwCheerEntries/{entryId} {
+      allow read: if true;
+      allow create: if isGuestOrSignedIn()
+        && request.resource.data.keys().hasOnly(['weekId', 'bandId', 'uid', 'n', 'createdAt'])
+        && request.resource.data.keys().hasAll(['weekId', 'bandId', 'uid', 'n', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.n is int
+        && request.resource.data.n >= 1
+        && request.resource.data.n <= 4
+        && entryId == botwCheerId(request.resource.data.weekId, request.auth.uid, request.resource.data.n)
+        && botwBandId(request.resource.data.bandId)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.weekId >= "2026-12-07"
+        && botwWeekOpen(request.resource.data.weekId)
+        && (request.resource.data.n == 1
+            || exists(/databases/$(database)/documents/botwCheerEntries/$(botwCheerId(request.resource.data.weekId, request.auth.uid, request.resource.data.n - 1))));
+      allow update, delete: if hasAdminEmail();
+    }
+
+    match /botwRounds/{weekId} {
+      allow read: if true;
+      allow write: if hasAdminEmail();
+    }
+
+    match /botwConfig/{docId} {
+      allow read: if true;
+      allow write: if hasAdminEmail();
+    }
+
+    match /botwWebsiteComps/{profileId} {
+      allow read: if true;
+      allow create, update, delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

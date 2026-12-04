@@ -1,0 +1,51 @@
+--- /tmp/live-rules.txt	2026-12-04 10:14:55.796864236 -0500
++++ firestore-rules/firestore.botw-cheers.rules	2026-12-04 10:15:07.480588453 -0500
+@@ -1348,19 +1348,48 @@
+       allow update, delete: if hasAdminEmail();
+     }
+ 
++    // Legacy anonymous per-band cheer counter. Display-only, used for rounds BEFORE 2026-12-07.
++    // Closed for 2026-12-07 and later: those rounds use botwCheerEntries below.
+     match /botwCheers/{cheerId} {
+       allow read: if true;
+       allow create: if request.resource.data.keys().hasOnly(['weekId', 'bandId', 'count'])
+         && cheerId == request.resource.data.weekId + '_' + request.resource.data.bandId
+         && botwBandId(request.resource.data.bandId)
+         && request.resource.data.count == 1
++        && request.resource.data.weekId < "2026-12-07"
+         && botwWeekOpen(request.resource.data.weekId);
+       allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['count'])
+         && request.resource.data.count == resource.data.count + 1
++        && resource.data.weekId < "2026-12-07"
+         && botwWeekOpen(resource.data.weekId);
+       allow delete: if hasAdminEmail();
+     }
+ 
++    // Per-voter cheers (rounds from 2026-12-07). Each cheer is one doc worth 0.25 of a vote:
++    //   botwCheerEntries/{weekId}_{uid}_{n}, n = 1..4.
++    // uid is the same identity used for votes (member account, or the botw-guest anonymous uid).
++    // Create-only. Cheer n can only be written once cheer n-1 exists, and n can't exceed 4,
++    // so one uid can never hold more than 4 cheers in a round (across all bands).
++    function botwCheerId(weekId, uid, n) { return weekId + '_' + uid + '_' + string(n); }
++    match /botwCheerEntries/{entryId} {
++      allow read: if true;
++      allow create: if isGuestOrSignedIn()
++        && request.resource.data.keys().hasOnly(['weekId', 'bandId', 'uid', 'n', 'createdAt'])
++        && request.resource.data.keys().hasAll(['weekId', 'bandId', 'uid', 'n', 'createdAt'])
++        && request.resource.data.uid == request.auth.uid
++        && request.resource.data.n is int
++        && request.resource.data.n >= 1
++        && request.resource.data.n <= 4
++        && entryId == botwCheerId(request.resource.data.weekId, request.auth.uid, request.resource.data.n)
++        && botwBandId(request.resource.data.bandId)
++        && request.resource.data.createdAt == request.time
++        && request.resource.data.weekId >= "2026-12-07"
++        && botwWeekOpen(request.resource.data.weekId)
++        && (request.resource.data.n == 1
++            || exists(/databases/$(database)/documents/botwCheerEntries/$(botwCheerId(request.resource.data.weekId, request.auth.uid, request.resource.data.n - 1))));
++      allow update, delete: if hasAdminEmail();
++    }
++
+     match /botwRounds/{weekId} {
+       allow read: if true;
+       allow write: if hasAdminEmail();

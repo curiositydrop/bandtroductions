@@ -4,7 +4,7 @@ import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/12.16
 import { getAuth, onAuthStateChanged, signInAnonymously, setPersistence, browserLocalPersistence } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js';
 import { getFirestore } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js';
 import { isAdminAccount } from './admin-access.js';
-import { BOTW, DRY_RUN, now, currentRound, roundFor, countdownParts, rankRound, loadVotes, castVote, loadCheers, cheer, loadRounds, loadConfig, finalizeRound, restingBands, loadDirectory, voteLink, slugify } from './botw-core.js?v=11';
+import { BOTW, DRY_RUN, now, currentRound, roundFor, countdownParts, rankRound, loadVotes, castVote, loadCheers, cheer, loadCheerEntries, castCheer, cheerScoringOn, cheerCounts, formatScore, CHEER_MAX_PER_WEEK, loadRounds, loadConfig, finalizeRound, restingBands, loadDirectory, voteLink, slugify } from './botw-core.js?v=12';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -12,7 +12,7 @@ const params = new URLSearchParams(location.search);
 const PENDING = 'botwPendingVote';
 const FALLBACK = 'IMG_9367.png';
 
-let user = null, guestUid = '', voteBusy = false, pendingBand = '', round = currentRound(), dir = new Map(), likes = {}, votes = [], cheers = {}, rounds = [], config = { cooldownWeeks: 0 }, ranked = { list: [], winners: [] }, resting = new Set();
+let user = null, guestUid = '', voteBusy = false, pendingBand = '', round = currentRound(), dir = new Map(), likes = {}, votes = [], cheers = {}, cheerEntries = [], cheerBusy = false, rounds = [], config = { cooldownWeeks: 0 }, ranked = { list: [], winners: [] }, resting = new Set();
 const focusBand = slugify(params.get('vote') || '');
 // Guest votes use a second Firebase app so anonymous auth never looks like a
 // site login. The header, community, and profiles keep using the default app.
@@ -24,6 +24,21 @@ const info = id => dir.get(id) || { name: id.replace(/-/g, ' ').replace(/\b\w/g,
 const memberUid = () => (user && user.isAnonymous !== true && user.uid) ? user.uid : '';
 const activeUid = () => memberUid() || guestUid;
 const myVote = () => { const uid = activeUid(); return uid && votes.find(v => v.uid === uid); };
+const myCheerCount = uid => (uid ? cheerEntries.filter(c => c.uid === uid).length : 0);
+const scoring = () => cheerScoringOn(round.weekId);
+// Rounds before 2026-12-07 are votes-only; later rounds count each cheer as a small part of a vote.
+const COPY = {
+  sub: { on: 'One free vote per fan, every week. Cheers count as a small part of a vote.', off: 'One free vote per fan, every week. Most votes wins.' },
+  vote: { on: '<strong>Vote</strong> once per week. No account needed.', off: '<strong>Vote</strong> once per week. No account needed. Votes decide the winner.' },
+  rule: { on: 'One official vote per fan per week on this browser. No account needed. Cheers count as a small part of a vote.', off: 'One official vote per fan per week on this browser. No account needed. Cheers show love but don\'t count toward the win.' },
+  win: { on: 'Winner = highest score (votes, plus a small part of a vote for each cheer). Tie → band that reached that score first → most likes → co-winners.', off: 'Winner = most votes. Tie → band that reached that total first → most likes → co-winners.' }
+};
+function renderCopy() {
+  const k = scoring() ? 'on' : 'off';
+  if ($('bwHowVote')) $('bwHowVote').innerHTML = COPY.vote[k];
+  if ($('bwRuleVote')) $('bwRuleVote').textContent = COPY.rule[k];
+  if ($('bwRuleWin')) $('bwRuleWin').textContent = COPY.win[k];
+}
 function toast(msg) { const t = $('bwToast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 2600); }
 
 async function loadLikes() {
@@ -36,8 +51,9 @@ function renderHero() {
   badge.className = 'bw-live' + (s === 'voting' ? '' : s === 'results' ? ' gold' : ' off');
   badge.textContent = s === 'voting' ? '● VOTING LIVE' : s === 'results' ? '🏆 RESULTS' : 'COMING NOV 9';
   $('bwWeekLabel').textContent = round.label;
-  $('bwSub').textContent = s === 'voting' ? 'One free vote per fan, every week. Most votes wins.' : s === 'results' ? 'Voting is closed. Here is your champion. New round opens Monday.' : 'The all-new Band of the Week launches Monday, Nov 9. Get your fans ready.';
+  $('bwSub').textContent = s === 'voting' ? COPY.sub[scoring() ? 'on' : 'off'] : s === 'results' ? 'Voting is closed. Here is your champion. New round opens Monday.' : 'The all-new Band of the Week launches Monday, Nov 9. Get your fans ready.';
   $('bwListTitle').textContent = s === 'voting' ? "This Week's Battle" : s === 'results' ? 'Final Standings' : 'The Contenders';
+  renderCopy();
   tick();
 }
 function tick() {
@@ -79,7 +95,7 @@ function bandIds() {
 function renderList() {
   const term = slugify($('bwSearch').value);
   const vmap = Object.fromEntries(ranked.list.map(x => [x.bandId, x]));
-  const topVotes = ranked.list[0]?.votes || 0;
+  const topScore = ranked.list[0]?.score || 0;
   const ids = bandIds().sort((a, b) => {
     const ia = ranked.list.findIndex(x => x.bandId === a), ib = ranked.list.findIndex(x => x.bandId === b);
     if (ia !== -1 || ib !== -1) return (ia === -1 ? 1e9 : ia) - (ib === -1 ? 1e9 : ib);
@@ -88,10 +104,10 @@ function renderList() {
   const mine = myVote();
   const open = round.state === 'voting';
   $('bwList').innerHTML = ids.map((id, i) => {
-    const b = info(id), v = vmap[id]?.votes || 0, pct = topVotes ? Math.round(v / topVotes * 100) : 0;
-    const lead = open && v > 0 && ranked.winners.includes(id);
-    const behind = topVotes - v;
-    const rank = v ? ranked.list.findIndex(x => x.bandId === id) + 1 : '–';
+    const b = info(id), v = vmap[id]?.votes || 0, sc = vmap[id]?.score || 0, pct = topScore ? Math.round(sc / topScore * 100) : 0;
+    const lead = open && sc > 0 && ranked.winners.includes(id);
+    const behind = topScore - sc;
+    const rank = sc ? ranked.list.findIndex(x => x.bandId === id) + 1 : '–';
     const rest = resting.has(id);
     const voteBtn = !open ? `<button class="bw-btn vote" disabled>${round.state === 'prelaunch' ? 'Opens Nov 9' : 'Closed'}</button>`
       : rest ? `<button class="bw-btn vote" disabled>Resting champ</button>`
@@ -102,7 +118,7 @@ function renderList() {
       <div class="bw-rank">${rank}</div><img src="${esc(b.image)}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${FALLBACK}'">
       <div class="bw-info"><a class="nm" href="${esc(b.url)}">${esc(b.name)}</a><small>${esc(b.meta)}</small>
         <div class="bw-bar"><i style="width:${pct}%"></i></div>
-        <div class="bw-stats"><span><b>${v}</b> vote${v === 1 ? '' : 's'}</span><span>🔥 <b>${cheers[id] || 0}</b> cheers</span>${open && v && behind > 0 ? `<span class="bw-behind">${behind} behind #1</span>` : lead ? '<span class="bw-behind">Leading</span>' : ''}</div></div>
+        <div class="bw-stats"><span><b>${v}</b> vote${v === 1 ? '' : 's'}</span><span>🔥 <b>${cheers[id] || 0}</b> cheers</span>${open && sc && behind > 0 ? `<span class="bw-behind">${formatScore(behind)} behind #1</span>` : lead ? '<span class="bw-behind">Leading</span>' : ''}</div></div>
       <div class="bw-acts">${voteBtn}<button class="bw-btn" data-cheer="${esc(id)}" ${open ? '' : 'disabled'}>🔥 Cheer</button><button class="bw-btn" data-share="${esc(id)}" aria-label="Share ${esc(b.name)}">↗</button></div></article>`;
   }).join('') || '<p class="bw-empty">No bands match.</p>';
 }
@@ -130,8 +146,8 @@ function renderAdmin() {
     <button class="bw-btn gold" id="bwFinalize" ${done || now() <= target.closes || target.weekId < BOTW.launchWeek ? 'disabled' : ''}>Finalize & save to Hall of Fame</button></div>`;
   $('bwFinalize')?.addEventListener('click', async () => {
     if (!confirm(`Finalize ${target.label}? This saves the results permanently.`)) return;
-    const tv = await loadVotes(target.weekId);
-    const r = rankRound(tv.filter(v => !resting.has(v.bandId)), likes);
+    const [tv, tc] = await Promise.all([loadVotes(target.weekId), loadCheerEntries(target.weekId)]);
+    const r = rankRound(tv.filter(v => !resting.has(v.bandId)), likes, tc.filter(c => !resting.has(c.bandId)), target.weekId);
     try { await finalizeRound(target, r, user?.uid || 'preview-admin'); toast('Round finalized 🏆'); await refresh(); } catch (e) { console.error(e); toast('Could not finalize: ' + (e.code || e.message)); }
   });
 }
@@ -229,6 +245,40 @@ async function doVote(id) {
   if (counted) votedCard(id, { offerJoin: counted.guest });
 }
 
+// Rounds before CHEER_SCORING_START: anonymous display-only counter with a per-tab cap (unchanged).
+async function legacyCheer(id) {
+  const k = `botwCheer:${round.weekId}:${id}`, n = Number(sessionStorage.getItem(k) || 0);
+  if (n >= 5) return toast('Max cheers for now — get a friend to cheer too!');
+  sessionStorage.setItem(k, n + 1); cheers[id] = (cheers[id] || 0) + 1; renderList(); toast('🔥 Cheer sent!');
+  try { await cheer(round.weekId, id); } catch (err) { console.warn(err); }
+}
+
+// Later rounds: a cheer is a per-browser entry (same uid as the vote) worth a small part of a vote.
+// The cap per browser per round is enforced by Firestore rules; the page never shows the number.
+async function doCheer(id) {
+  if (round.state !== 'voting') return toast('Cheering is closed for this week.');
+  if (!scoring()) return legacyCheer(id);
+  if (cheerBusy) return;
+  const done = 'You\'re all cheered out for this week. Thanks for the love!';
+  if (myCheerCount(activeUid()) >= CHEER_MAX_PER_WEEK) return toast(done);
+  cheerBusy = true;
+  try {
+    const voter = await resolveVoter();
+    if (!DRY_RUN && voter.guest && !voter.firestore) throw Object.assign(new Error('guest-db-missing'), { code: 'guest-db-missing' });
+    cheerEntries = await loadCheerEntries(round.weekId).catch(() => cheerEntries);
+    const used = myCheerCount(voter.uid);
+    if (used >= CHEER_MAX_PER_WEEK) { recomputeCheers(); renderList(); return toast(done); }
+    await castCheer(round.weekId, id, voter.uid, used + 1, voter.guest && voter.firestore ? { firestore: voter.firestore } : undefined);
+    cheerEntries = await loadCheerEntries(round.weekId).catch(() => cheerEntries);
+    recomputeCheers(); renderList(); toast('🔥 Cheer sent!');
+  } catch (e) {
+    cheerEntries = await loadCheerEntries(round.weekId).catch(() => cheerEntries);
+    recomputeCheers(); renderList();
+    if (e.code === 'cheer-cap' || myCheerCount(activeUid()) >= CHEER_MAX_PER_WEEK) toast(done);
+    else { console.error(e); toast('Cheer failed — please try again.'); }
+  } finally { cheerBusy = false; }
+}
+
 async function applyPending() {
   let p = null; try { p = JSON.parse(localStorage.getItem(PENDING)); } catch {}
   if (!user || !p || p.weekId !== round.weekId) return renderList();
@@ -250,8 +300,8 @@ function drawCard(b, rankText) {
 
 async function votedCard(id, { offerJoin = false } = {}) {
   const b = info(id), pos = ranked.list.findIndex(x => x.bandId === id) + 1, me = ranked.list[pos - 1];
-  const behind = (ranked.list[0]?.votes || 0) - (me?.votes || 0);
-  const rankText = pos === 1 ? 'Currently #1!' : `#${pos} · ${behind} vote${behind === 1 ? '' : 's'} behind #1`;
+  const behind = (ranked.list[0]?.score || 0) - (me?.score || 0);
+  const rankText = pos === 1 ? 'Currently #1!' : `#${pos} · ${formatScore(behind)} vote${behind === 1 ? '' : 's'} behind #1`;
   const ret = encodeURIComponent(`band-of-the-week.html?vote=${encodeURIComponent(id)}`);
   const join = offerJoin ? `<p>Want a free BANDtroductions profile?</p><div class="bw-choice"><a class="bw-btn vote" href="signup.html?returnTo=${ret}">Join free</a><button class="bw-btn" type="button" data-close>No thanks</button></div>` : '';
   const title = offerJoin ? 'Your vote counted!' : `Vote locked in for ${esc(b.name)} 🤘`;
@@ -276,22 +326,19 @@ document.addEventListener('click', async e => {
   const t = e.target.closest('[data-vote],[data-cheer],[data-share]'); if (!t) return;
   if (t.dataset.vote) doVote(t.dataset.vote);
   else if (t.dataset.share) share(t.dataset.share);
-  else if (t.dataset.cheer) {
-    const id = t.dataset.cheer, k = `botwCheer:${round.weekId}:${id}`, n = Number(sessionStorage.getItem(k) || 0);
-    if (n >= 5) return toast('Max cheers for now — get a friend to cheer too!');
-    sessionStorage.setItem(k, n + 1); cheers[id] = (cheers[id] || 0) + 1; renderList(); toast('🔥 Cheer sent!');
-    try { await cheer(round.weekId, id); } catch (err) { console.warn(err); }
-  }
+  else if (t.dataset.cheer) doCheer(t.dataset.cheer);
 });
 $('bwSearch').addEventListener('input', renderList);
 
-function recompute() { ranked = rankRound(votes.filter(v => !resting.has(v.bandId)), likes); }
+function recompute() { ranked = rankRound(votes.filter(v => !resting.has(v.bandId)), likes, cheerEntries.filter(c => !resting.has(c.bandId)), round.weekId); }
+// Per-band cheer totals shown on each row: from entries in scored rounds, from the legacy counter before that.
+function recomputeCheers() { if (scoring()) cheers = cheerCounts(cheerEntries); recompute(); }
 
 async function refresh() {
   renderHero();
-  [votes, cheers, rounds, config] = await Promise.all([loadVotes(round.weekId).catch(() => []), loadCheers(round.weekId).catch(() => ({})), loadRounds(), loadConfig()]);
+  [votes, cheers, cheerEntries, rounds, config] = await Promise.all([loadVotes(round.weekId).catch(() => []), scoring() ? Promise.resolve({}) : loadCheers(round.weekId).catch(() => ({})), loadCheerEntries(round.weekId).catch(() => []), loadRounds(), loadConfig()]);
   resting = restingBands(rounds, round.weekId, config.cooldownWeeks);
-  recompute(); renderFeature(); renderHof(); renderAdmin(); renderList();
+  recomputeCheers(); renderFeature(); renderHof(); renderAdmin(); renderList();
 }
 
 (async () => {

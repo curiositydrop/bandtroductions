@@ -5,6 +5,8 @@
 import { db } from './firebase-dev.js';
 import { mergePublishedProfiles } from './botw-directory-merge.js?v=1';
 import { collection, doc, getDoc, getDocs, query, where, setDoc, serverTimestamp, runTransaction, orderBy } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js';
+import { CHEER_SCORING_START, CHEER_WEIGHT, CHEER_MAX_PER_WEEK, cheerScoringOn, roundScore, formatScore, capCheers, cheerCounts, rankRound } from './botw-scoring.js?v=1';
+export { CHEER_SCORING_START, CHEER_WEIGHT, CHEER_MAX_PER_WEEK, cheerScoringOn, roundScore, formatScore, capCheers, cheerCounts, rankRound };
 
 export const BOTW = {
   launchWeek: '2026-11-09',      // first revamped round (Mon)
@@ -69,17 +71,7 @@ export function countdownParts(target, at = now()) {
   return { d: dd, h: hh, m: mm, s: s % 60 };
 }
 
-// Tie-break: most votes > first to reach that total > most likes (all-time) > co-winners.
-export function rankRound(votes, likesById = {}) {
-  const by = {};
-  votes.slice().sort((a, b) => a.t - b.t).forEach(v => { (by[v.bandId] ||= { bandId: v.bandId, votes: 0, reachedAt: 0 }); by[v.bandId].votes++; by[v.bandId].reachedAt = v.t; });
-  const list = Object.values(by).map(x => ({ ...x, likes: Number(likesById[x.bandId] || 0) }));
-  const cmp = (a, b) => b.votes - a.votes || a.reachedAt - b.reachedAt || b.likes - a.likes;
-  list.sort(cmp);
-  const top = list[0];
-  const winners = top ? list.filter(x => cmp(x, top) === 0).map(x => x.bandId) : [];
-  return { list, winners };
-}
+// Scoring (votes + 0.25 * cheers from the 2026-12-07 round on) lives in botw-scoring.js.
 
 // ---------- data access (DRY_RUN uses localStorage only) ----------
 const LS = 'botwDry:';
@@ -131,6 +123,37 @@ export async function cheer(weekId, bandId) {
   });
 }
 
+// ---- Per-browser cheers (rounds from CHEER_SCORING_START on) ----
+// One doc per cheer: botwCheerEntries/{weekId}_{uid}_{n}, n = 1..4. Rules only allow n to follow n-1,
+// so a voter uid can never hold more than CHEER_MAX_PER_WEEK cheers in a round. uid is the same identity
+// used for votes (signed-in account, or the per-browser botw-guest anonymous uid).
+function demoCheerEntries(weekId) {
+  if (!DEMO) return [];
+  const base = roundFor(weekId).opens.getTime();
+  const mk = (b, users, off) => Array.from({ length: users * CHEER_MAX_PER_WEEK }, (_, i) => ({ bandId: b, uid: `demo-cheer-${b}-${Math.floor(i / CHEER_MAX_PER_WEEK)}`, t: base + off + i * 600e3 }));
+  return [...mk('ascent-to-power', 1, 5e6), ...mk('paradise-is-cancelled', 4, 6e6), ...mk('kendall-james', 1, 7e6)];
+}
+
+export async function loadCheerEntries(weekId) {
+  if (!cheerScoringOn(weekId)) return [];
+  if (DRY_RUN) return [...demoCheerEntries(weekId), ...lsGet('cheerEntries:' + weekId, [])];
+  const snap = await getDocs(query(collection(db, 'botwCheerEntries'), where('weekId', '==', weekId)));
+  return snap.docs.map(d => ({ bandId: d.get('bandId'), uid: d.get('uid'), t: d.get('createdAt')?.toMillis?.() || Date.now() }));
+}
+
+// n is this voter's next cheer number (1..4). opts.firestore writes with the botw-guest app.
+export async function castCheer(weekId, bandId, uid, n, opts = {}) {
+  if (!cheerScoringOn(weekId)) throw Object.assign(new Error('cheers-not-scored'), { code: 'cheers-not-scored' });
+  if (n > CHEER_MAX_PER_WEEK) throw Object.assign(new Error('cheer-cap'), { code: 'cheer-cap' });
+  if (DRY_RUN) {
+    const all = lsGet('cheerEntries:' + weekId, []);
+    if (all.filter(c => c.uid === uid).length >= CHEER_MAX_PER_WEEK) throw Object.assign(new Error('cheer-cap'), { code: 'cheer-cap' });
+    all.push({ bandId, uid, t: Date.now() }); lsSet('cheerEntries:' + weekId, all); return;
+  }
+  const store = opts.firestore || db;
+  await setDoc(doc(store, 'botwCheerEntries', `${weekId}_${uid}_${n}`), { weekId, bandId, uid, n, createdAt: serverTimestamp() });
+}
+
 export async function loadRounds() {
   let rounds = [];
   if (DRY_RUN) rounds = Object.values(lsGet('rounds', {}));
@@ -149,7 +172,14 @@ export async function loadConfig() {
 }
 
 export async function finalizeRound(round, ranked, byUid) {
-  const rec = { weekId: round.weekId, label: round.label, winners: ranked.winners, results: ranked.list.map(x => ({ bandId: x.bandId, votes: x.votes, reachedAt: x.reachedAt, likes: x.likes })), totalVotes: ranked.list.reduce((a, x) => a + x.votes, 0), finalizedBy: byUid };
+  const scored = cheerScoringOn(round.weekId);
+  const rec = {
+    weekId: round.weekId, label: round.label, winners: ranked.winners,
+    results: ranked.list.map(x => ({ bandId: x.bandId, votes: x.votes, ...(scored ? { cheers: x.cheers, score: x.score } : {}), reachedAt: x.reachedAt, likes: x.likes })),
+    totalVotes: ranked.list.reduce((a, x) => a + x.votes, 0),
+    ...(scored ? { totalCheers: ranked.list.reduce((a, x) => a + x.cheers, 0), scoring: `votes+${CHEER_WEIGHT}*cheers` } : {}),
+    finalizedBy: byUid
+  };
   if (DRY_RUN) { const r = lsGet('rounds', {}); r[round.weekId] = { ...rec, finalizedAt: Date.now() }; lsSet('rounds', r); return; }
   await setDoc(doc(db, 'botwRounds', round.weekId), { ...rec, finalizedAt: serverTimestamp() });
 }

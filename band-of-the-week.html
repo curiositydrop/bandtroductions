@@ -45,7 +45,7 @@
 
   <section class="bw-howto" id="bwHowto">
     <div><b>1</b><span><strong>Cheer</strong> any band. No account needed.</span></div>
-    <div><b>2</b><span><strong>Vote</strong> once per week. No account needed. Votes decide the winner.</span></div>
+    <div><b>2</b><span id="bwHowVote"><strong>Vote</strong> once per week. No account needed.</span></div>
     <div><b>3</b><span><strong>Share</strong> your band's vote link. Most votes by Sat 11:59 PM ET wins.</span></div>
   </section>
 
@@ -72,8 +72,8 @@
     <h2>Official Rules</h2>
     <ul>
       <li>Voting opens Monday 12:00 AM ET and closes Saturday 11:59 PM ET. Winner announced Sunday.</li>
-      <li>One official vote per fan per week on this browser. No account needed. Cheers show love but don't count toward the win.</li>
-      <li>Winner = most votes. Tie → band that reached that total first → most likes → co-winners.</li>
+      <li id="bwRuleVote">One official vote per fan per week on this browser. No account needed. Cheers count as a small part of a vote.</li>
+      <li id="bwRuleWin">Winner = highest score (votes, plus a small part of a vote for each cheer). Tie → band that reached that score first → most likes → co-winners.</li>
       <li>Each Monday starts a fresh round. Past results are kept in the Hall of Fame.</li>
     </ul>
   </section>
@@ -86,6 +86,6 @@
 
 <div id="global-footer"></div>
 <script src="global.js?v=20261127-botwphoto"></script>
-<script type="module" src="band-of-the-week.js?v=12"></script>
+<script type="module" src="band-of-the-week.js?v=13"></script>
 </body>
 </html>
