@@ -9,7 +9,7 @@ import { auth, db } from './firebase-dev.js';
 import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js';
 import { addDoc, collection, deleteDoc, doc, getDoc, limit, onSnapshot, query, serverTimestamp, updateDoc, where }
   from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js';
-import { notifySiteAdmins, btvNoticeMessage } from './admin-notify.js?v=1';
+import { notifySiteAdmins, btvNoticeMessage } from './admin-notify.js?v=2';
 import { sendAdminApprovalEmail } from './admin-approval-email.js?v=20261126-email';
 
 const ADMIN_EMAILS = new Set(['mbergeron79@gmail.com', 'mbegeron79@gmail.com']);

@@ -1,5 +1,6 @@
 import { db } from './firebase-dev.js';
-import { collection, doc, getDoc, getDocs, query, serverTimestamp, setDoc, where } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js';
+import { doc, getDoc, serverTimestamp, setDoc } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js';
+import { ADMIN_UID } from './admin-access.js';
 import { deliverAdminNotices } from './admin-notify-core.mjs';
 
 export {
@@ -11,14 +12,18 @@ export {
 } from './admin-notify-core.mjs';
 
 async function listAdmins() {
-  const snap = await getDocs(query(collection(db, 'profiles'), where('isAdmin', '==', true)));
-  return snap.docs.map(item => ({ id: item.id, ...(item.data() || {}) }));
+  // Members cannot query profiles by isAdmin (list rules require published == true
+  // or ownership). Read the known published admin profile by id instead.
+  const snap = await getDoc(doc(db, 'profiles', ADMIN_UID));
+  if (snap.exists()) return [{ id: snap.id, ...(snap.data() || {}) }];
+  return [{ id: ADMIN_UID, ownerId: ADMIN_UID }];
 }
 
 async function writeNotice(id, data) {
+  // Do not getDoc the notice first. Notification reads are limited to the
+  // recipient or admin, so a missing-doc existence check is denied and was
+  // blocking the create that rules already allow.
   const ref = doc(db, 'notifications', id);
-  const existing = await getDoc(ref);
-  if (existing.exists()) return { created: false };
   await setDoc(ref, {
     ...data,
     read: false,

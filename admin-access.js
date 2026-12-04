@@ -3,6 +3,7 @@ import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.16.0/f
 import { collection, deleteDoc, doc, getDocs, serverTimestamp, setDoc, updateDoc } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js';
 
 export const ADMIN_EMAIL = 'mbergeron79@gmail.com';
+export const ADMIN_UID = 'PJXufsvdCCgRpfKcLtxPH3jEQN83';
 export const LEGACY_ADMIN_EMAIL = 'mbegeron79@gmail.com';
 export const SCENE_SUPPORTER_EMAIL = 'newleafpaintingcompany@gmail.com';
 
