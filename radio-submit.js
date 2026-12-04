@@ -2,7 +2,7 @@ import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.16.0/f
 import { addDoc, collection, doc, getDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
 import { ref as storageRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-storage.js";
 import { auth, db, storage } from "./firebase-dev.js";
-import { notifySiteAdmins, songNoticeMessage } from "./admin-notify.js?v=1";
+import { notifySiteAdmins, songNoticeMessage } from "./admin-notify.js?v=2";
 import { sendAdminApprovalEmail } from "./admin-approval-email.js?v=20261126-email";
 
 const form=document.getElementById("radioSubmitForm"),memberGate=document.getElementById("memberGate"),memberName=document.getElementById("memberName"),contactEmail=document.getElementById("contactEmail"),contactName=document.getElementById("contactName"),artist=document.getElementById("artist"),profileUrl=document.getElementById("profileUrl"),submitMessage=document.getElementById("submitMessage"),submitButton=document.getElementById("submitButton");

@@ -2,7 +2,7 @@ import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/
 import { app, auth, db, storage } from './firebase-dev.js';
 import { collection, doc, getDoc, onSnapshot, query, where, setDoc, runTransaction, serverTimestamp } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js';
 import { ref, uploadBytes, getDownloadURL } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-storage.js';
-import { notifySiteAdmins, songNoticeMessage } from './admin-notify.js?v=1';
+import { notifySiteAdmins, songNoticeMessage } from './admin-notify.js?v=2';
 import { sendAdminApprovalEmail } from './admin-approval-email.js?v=20261126-email';
 
 const RADIO_LOGO='5C9409EE-59F6-4151-9624-2998D7DDF2D0.png';

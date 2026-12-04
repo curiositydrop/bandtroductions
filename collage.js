@@ -32,7 +32,7 @@ import {
   uploadBytesResumable,
   deleteObject
 } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-storage.js';
-import { notifySiteAdmins, collageNoticeMessage } from './admin-notify.js?v=1';
+import { notifySiteAdmins, collageNoticeMessage } from './admin-notify.js?v=2';
 
 const MAX_BYTES = 8 * 1024 * 1024;
 const MAX_WALL = 48;

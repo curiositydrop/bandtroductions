@@ -140,6 +140,13 @@ assert.match(collage, /collage-safe/);
 assert.match(collage, /collage-promo/);
 assert.match(collage, /collage-public/);
 
+const adminNotify = fs.readFileSync(new URL('../admin-notify.js', import.meta.url), 'utf8');
+assert.match(adminNotify, /ADMIN_UID/);
+assert.doesNotMatch(adminNotify, /where\(['"]isAdmin['"]/);
+assert.doesNotMatch(adminNotify, /getDocs\(query\(collection\(db,\s*['"]profiles['"]/);
+assert.ok(adminNotify.indexOf("getDoc(doc(db, 'profiles', ADMIN_UID))") >= 0);
+assert.ok(adminNotify.indexOf("const existing = await getDoc(ref)") < 0);
+
 const radio = fs.readFileSync(new URL('../radio-submit.js', import.meta.url), 'utf8');
 assert.ok(radio.indexOf('addDoc(collection(db,"radioSubmissions")') < radio.indexOf('await notifyAdminsOfRadioSubmission'));
 assert.match(radio, /reviewStatus:'pending'/);
