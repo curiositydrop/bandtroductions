@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-app.js";
-import { getAuth } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js";
-import { getFirestore } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
+import { connectAuthEmulator, getAuth } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js";
+import { connectFirestoreEmulator, getFirestore } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
 import { getStorage } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-storage.js";
 
 const firebaseConfig = {
@@ -16,6 +16,28 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 const storage = getStorage(app);
+
+// Local preview against the Firestore/Auth emulators only. Production hostnames
+// never connect. A page opened with ?emulator=1 remembers it for this tab.
+function useLocalEmulator() {
+  try {
+    const host = location.hostname;
+    if (host !== 'localhost' && host !== '127.0.0.1') return false;
+    const params = new URLSearchParams(location.search);
+    if (params.get('emulator') === '1') {
+      sessionStorage.setItem('bt-emulator', '1');
+      return true;
+    }
+    return sessionStorage.getItem('bt-emulator') === '1';
+  } catch {
+    return false;
+  }
+}
+
+if (useLocalEmulator()) {
+  connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+  connectFirestoreEmulator(db, '127.0.0.1', 8080);
+}
 
 /*
  * The original community composer requires text before its publish handler

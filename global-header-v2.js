@@ -28,18 +28,18 @@
     // Pages that already reserve the header in their own first-paint CSS (the homepage does, per breakpoint)
     // keep that value; other pages fall back to these defaults.
     if(parseFloat(getComputedStyle(target).minHeight)>0){}
-    else if(window.matchMedia('(max-width:374px)').matches) target.style.minHeight='169px';
-    else if(window.matchMedia('(max-width:440px)').matches) target.style.minHeight='177px';
-    else if(window.matchMedia('(max-width:540px)').matches) target.style.minHeight='170px';
-    else if(window.matchMedia('(max-width:650px)').matches) target.style.minHeight='162px';
-    else if(window.matchMedia('(max-width:1000px)').matches) target.style.minHeight='262px';
-    else target.style.minHeight='218px';
+    else if(window.matchMedia('(max-width:374px)').matches) target.style.minHeight='208px';
+    else if(window.matchMedia('(max-width:440px)').matches) target.style.minHeight='208px';
+    else if(window.matchMedia('(max-width:540px)').matches) target.style.minHeight='208px';
+    else if(window.matchMedia('(max-width:650px)').matches) target.style.minHeight='197px';
+    else if(window.matchMedia('(max-width:1000px)').matches) target.style.minHeight='295px';
+    else target.style.minHeight='258px';
 
     // Older index markup may still carry the previous boot class; release it immediately.
     document.documentElement.classList.remove('bt-home-booting');
 
     try{
-      const response=await fetch('global-header-v2.html?v=20261105-nav');
+      const response=await fetch('global-header-v2.html?v=20261205-messages');
       if(!response.ok)throw new Error(`Header request failed: ${response.status}`);
       target.innerHTML=await response.text();
       const aliases={
@@ -57,6 +57,7 @@
         if(isActive)link.setAttribute('aria-current','page');
         else link.removeAttribute('aria-current');
       });
+      window.btPaintUnread?.();
     }catch(error){
       console.error('Could not load BANDtroductions global header.',error);
     }
@@ -118,3 +119,4 @@
   }
 })();
 import('./botw-spotlight.js?v=3').catch(()=>{});
+import('./message-alerts.js').catch(error=>console.error('Error loading message alerts:',error));

@@ -2,6 +2,7 @@ import { auth, db } from './firebase-dev.js';
 import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js';
 import { addDoc, collection, doc, getDoc, onSnapshot, query, serverTimestamp, setDoc, updateDoc, where } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js';
 import { isAdminAccount } from './admin-access.js';
+import { inboxItemUnread } from './message-unread.js';
 
 const list=document.getElementById('conversation-list');
 const messagesEl=document.getElementById('messages');
@@ -63,9 +64,11 @@ async function writeInboxPair(id,otherUid,preferredProfile=null,extras={}){
   const myName=me?displayName(me,currentUser.uid):(currentUser.displayName||'BANDtroductions Member');
   const now=serverTimestamp();
   const shared={conversationId:id,participants,updatedAt:extras.updatedAt||now};
+  const senderId=extras.lastSenderId||'';
+  const hasMessage=extras.lastMessage!==undefined;
   await Promise.all([
-    setDoc(inboxDoc(currentUser.uid,id),{...shared,ownerId:currentUser.uid,otherUid,profileId:preferredProfile?.id||otherUid,profileName:otherName||displayName(preferredProfile,otherUid),...(extras.lastMessage!==undefined?{lastMessage:extras.lastMessage,lastSenderId:extras.lastSenderId||''}:{}),...(extras.markCurrentRead?{readAt:now}:{})},{merge:true}),
-    setDoc(inboxDoc(otherUid,id),{...shared,ownerId:otherUid,otherUid:currentUser.uid,profileId:me?.id||currentUser.uid,profileName:myName,...(extras.lastMessage!==undefined?{lastMessage:extras.lastMessage,lastSenderId:extras.lastSenderId||''}:{})},{merge:true})
+    setDoc(inboxDoc(currentUser.uid,id),{...shared,ownerId:currentUser.uid,otherUid,profileId:preferredProfile?.id||otherUid,profileName:otherName||displayName(preferredProfile,otherUid),...(hasMessage?{lastMessage:extras.lastMessage,lastSenderId:senderId}:{}),...(extras.markCurrentRead?{readAt:now,unread:false}:{})},{merge:true}),
+    setDoc(inboxDoc(otherUid,id),{...shared,ownerId:otherUid,otherUid:currentUser.uid,profileId:me?.id||currentUser.uid,profileName:myName,...(hasMessage?{lastMessage:extras.lastMessage,lastSenderId:senderId,unread:Boolean(senderId)&&senderId!==otherUid}:{})},{merge:true})
   ]);
 }
 
@@ -73,11 +76,11 @@ async function markRead(id){
   if(!currentUser||!id)return;
   const now=serverTimestamp();
   try{await updateDoc(doc(db,'conversations',id),{[`readAt.${currentUser.uid}`]:now});}catch(error){console.warn('Could not mark conversation read on conversation record.',error);}
-  try{await setDoc(inboxDoc(currentUser.uid,id),{ownerId:currentUser.uid,conversationId:id,readAt:serverTimestamp()},{merge:true});}catch(error){console.warn('Could not mark inbox item read.',error);}
+  try{await setDoc(inboxDoc(currentUser.uid,id),{ownerId:currentUser.uid,conversationId:id,readAt:serverTimestamp(),unread:false},{merge:true});}catch(error){console.warn('Could not mark inbox item read.',error);}
 }
 
 async function openConversation(id,otherUid,preferredProfile=null){
-  currentConversationId=id;currentOtherUid=otherUid;currentOtherProfile=preferredProfile||await profile(otherUid).catch(()=>null);head.textContent=displayName(currentOtherProfile,otherUid);composer.hidden=false;markRead(id);
+  currentConversationId=id;window.__btOpenConversationId=id;currentOtherUid=otherUid;currentOtherProfile=preferredProfile||await profile(otherUid).catch(()=>null);head.textContent=displayName(currentOtherProfile,otherUid);composer.hidden=false;markRead(id);
   if(unsubscribeMessages)unsubscribeMessages();
   unsubscribeMessages=onSnapshot(collection(db,'conversations',id,'messages'),snap=>{
     const rows=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.createdAt?.seconds||0)-(b.createdAt?.seconds||0));
@@ -124,7 +127,7 @@ onAuthStateChanged(auth,async user=>{
 
   unsubscribeInbox=onSnapshot(collection(db,'messageInboxes',user.uid,'items'),async snap=>{
     const rows=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.updatedAt?.seconds||0)-(a.updatedAt?.seconds||0));list.innerHTML='';if(!rows.length){list.innerHTML='<div class="status">No conversations yet. Search a profile above to start a private message.</div>';return;}
-    for(const row of rows){const otherUid=row.otherUid||'';let other=row.profileId?profileDirectory.find(p=>p.id===row.profileId):null;if(!other)other=await profile(otherUid).catch(()=>null);const name=row.profileName||displayName(other,otherUid);const a=document.createElement('a');a.href='#';a.className='conversation';a.innerHTML=`<b>${safe(name)}</b><small>${safe(row.lastMessage||'Open private conversation')}</small>`;a.addEventListener('click',event=>{event.preventDefault();document.querySelectorAll('.conversation').forEach(x=>x.classList.remove('active'));a.classList.add('active');openConversation(row.conversationId||row.id,otherUid,other);});list.appendChild(a);}
+    for(const row of rows){const otherUid=row.otherUid||'';const conversationKey=row.conversationId||row.id;let other=row.profileId?profileDirectory.find(p=>p.id===row.profileId):null;if(!other)other=await profile(otherUid).catch(()=>null);const name=row.profileName||displayName(other,otherUid);const a=document.createElement('a');a.href='#';a.className='conversation';if(conversationKey===currentConversationId)a.classList.add('active');if(row.unread===true||inboxItemUnread(row,user.uid))a.classList.add('is-unread');a.innerHTML=`<b>${safe(name)}</b><small>${safe(row.lastMessage||'Open private conversation')}</small>`;a.addEventListener('click',event=>{event.preventDefault();document.querySelectorAll('.conversation').forEach(x=>x.classList.remove('active'));a.classList.add('active');a.classList.remove('is-unread');openConversation(conversationKey,otherUid,other);});if(conversationKey===currentConversationId&&(row.unread===true||inboxItemUnread(row,user.uid)))markRead(conversationKey);list.appendChild(a);}
   },error=>{console.warn(error);list.innerHTML='<div class="status">Private inbox could not be loaded. Message inbox permissions still need to be enabled.</div>';});
 });
 
