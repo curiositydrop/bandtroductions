@@ -136,6 +136,7 @@ function addUploadUI(composer){
     const videoFile=composer.querySelector('#dash-video-file')?.files?.[0]||null;
     if(!text&&mode==='text'){setStatus(composer,'Write something first.');return;}
     if(mode==='image'&&!imageFile&&!text){setStatus(composer,'Choose an image or add a comment first.');return;}
+    if(mode==='image'&&imageFile&&(/image\/hei[cf]/i.test(imageFile.type)||/\.hei[cf]$/i.test(imageFile.name||''))){setStatus(composer,'HEIC photos can\'t be uploaded from the browser. Export a JPEG and try again.');return;}
     if(mode==='video'&&!videoFile&&!text){setStatus(composer,'Choose a video or add a comment first.');return;}
     const rightsOn=mode==='image'||mode==='video';
     if(rightsOn&&!rightsAccepted(composer)){setStatus(composer,'Check all three rights boxes before this image or video upload.');return;}

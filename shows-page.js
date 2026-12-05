@@ -1,7 +1,7 @@
 // Dedicated Upcoming Shows page. Same source as the home Upcoming Shows panel
 // (dashboard-shows-admin.js): Firestore `posts` where category==='show', published!==false, date >= today (NY).
 import { db } from './firebase-dev.js';
-import { collection, onSnapshot } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js';
+import { collection, onSnapshot, query, where } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js';
 import { injectShowEvents } from './show-events-jsonld.js?v=1';
 
 const list=document.getElementById('list');const q=document.getElementById('q');
@@ -51,4 +51,4 @@ ${img?`<div class="img" style="background-image:url('${esc(img)}')" role="img" a
 }
 document.querySelectorAll('.chip').forEach(c=>c.addEventListener('click',()=>{document.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===c));range=c.dataset.range;render();}));
 q.addEventListener('input',render);
-onSnapshot(collection(db,'posts'),s=>{posts=s.docs.map(d=>({id:d.id,...d.data()}));render();},err=>{console.error(err);list.innerHTML='<div class="status">Shows are temporarily unavailable. Please refresh.</div>';});
+onSnapshot(query(collection(db,'posts'),where('category','==','show')),s=>{posts=s.docs.map(d=>({id:d.id,...d.data()}));render();},err=>{console.error(err);list.innerHTML='<div class="status">Shows are temporarily unavailable. Please refresh.</div>';});

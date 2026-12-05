@@ -1,7 +1,8 @@
 import { compNote, websiteMerchAccess } from './botw-comp-access.mjs?v=1';
 import { auth, db } from './firebase-dev.js';
 import { onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js';
-import { addDoc, collection, doc, getDoc, getDocs, onSnapshot, query, serverTimestamp, setDoc, where } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js';
+import { addDoc, collection, doc, getDoc, getDocs, limit, onSnapshot, orderBy, query, serverTimestamp, setDoc, where } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js';
+import { isAdminAccount } from './admin-access.js';
 
 // Keep the dashboard user's Online Now heartbeat active while they remain on the homepage.
 import('./presence.js').catch(error=>console.warn('Presence heartbeat unavailable.',error));
@@ -32,6 +33,10 @@ let signedInUser=null;
 let signedInProfile=null;
 let authResolved=false;
 let latestDashboardPosts=[];
+let showSourcePosts=[];
+const sharedPostId=new URLSearchParams(location.search).get('post')||'';
+let sharedPostLoaded=false;
+let sharedPost=null;
 let dashboardTagProfiles=[];
 let dashboardTaggedProfiles=[];
 const adminAvatarFallback='bt-admin-avatar.svg?v=1';
@@ -506,6 +511,17 @@ function renderMemberCommunity(){
   feed?.classList.remove('bt-community-taste');
   renderFeed(latestDashboardPosts);
 }
+function postsForGuest(){
+  const map=new Map();
+  latestDashboardPosts.forEach(p=>{if(p?.id)map.set(p.id,p);});
+  showSourcePosts.forEach(p=>{if(p?.id&&!map.has(p.id))map.set(p.id,p);});
+  return [...map.values()].sort((a,b)=>{const diff=postMs(b)-postMs(a);return diff||String(a.id).localeCompare(String(b.id));});
+}
+function renderHomeSurfaces(){
+  if(authResolved&&signedInUser){feed?.classList.remove('bt-community-taste','bt-community-locked');renderFeed(latestDashboardPosts);}
+  else renderGuestCommunity(postsForGuest());
+  renderShows(showSourcePosts);
+}
 function setHeroButtons(user){
   const links=[...(heroPanel?.querySelectorAll('.btns a')||[])];if(links.length<2)return;
   const labels=user?[['CREATE POST','#create-post'],['MY PROFILE','profile.html?id='+user.uid]]:[['JOIN FREE','signup.html'],['EXPLORE BANDS','bands.html']];
@@ -592,7 +608,8 @@ onAuthStateChanged(auth,async user=>{
   authResolved=true;
   signedInUser=user||null;signedInProfile=null;
   syncHeroCommunityState(user);
-  if(user)renderMemberCommunity();else renderGuestCommunity();
+  watchOnline(user);
+  if(user)renderMemberCommunity();else renderGuestCommunity(postsForGuest());
   if(!profilePanel)return;
   const title=profilePanel.querySelector('h3');
   if(!user){
@@ -624,14 +641,42 @@ onAuthStateChanged(auth,async user=>{
   }
 });
 
-onSnapshot(collection(db,'posts'),snapshot=>{
-  const posts=snapshot.docs.map(docSnap=>({id:docSnap.id,...docSnap.data()})).sort((a,b)=>{const diff=postMs(b)-postMs(a);return diff||String(a.id).localeCompare(String(b.id));});
-  latestDashboardPosts=posts;
-  if(authResolved&&signedInUser){feed?.classList.remove('bt-community-taste','bt-community-locked');renderFeed(posts);}else renderGuestCommunity(posts);
-  renderShows(posts);
+function sortedPosts(snapshot){
+  return snapshot.docs.map(docSnap=>({id:docSnap.id,...docSnap.data()})).sort((a,b)=>{const diff=postMs(b)-postMs(a);return diff||String(a.id).localeCompare(String(b.id));});
+}
+async function withSharedPost(posts){
+  if(!sharedPostId||posts.some(p=>p.id===sharedPostId))return posts;
+  if(!sharedPostLoaded){
+    sharedPostLoaded=true;
+    try{const snap=await getDoc(doc(db,'posts',sharedPostId));sharedPost=snap.exists()?{id:snap.id,...snap.data()}:null;}catch{sharedPost=null;}
+  }
+  if(!sharedPost)return posts;
+  return [...posts,sharedPost].sort((a,b)=>{const diff=postMs(b)-postMs(a);return diff||String(a.id).localeCompare(String(b.id));});
+}
+onSnapshot(query(collection(db,'posts'),orderBy('createdAt','desc'),limit(30)),async snapshot=>{
+  latestDashboardPosts=await withSharedPost(sortedPosts(snapshot));
+  renderHomeSurfaces();
 },error=>{
   console.error('Could not load live posts into dashboard.',error);
   if(feed){const heading=feed.querySelector('h3');feed.replaceChildren();if(heading)feed.appendChild(heading);const failed=document.createElement('div');failed.className='post';failed.innerHTML='<p>Community feed temporarily unavailable. Please refresh.</p>';feed.appendChild(failed);}
 });
+onSnapshot(query(collection(db,'posts'),where('category','==','show')),snapshot=>{
+  showSourcePosts=sortedPosts(snapshot);
+  renderHomeSurfaces();
+},error=>console.warn('Upcoming shows could not be loaded.',error));
 
-onSnapshot(collection(db,'users'),snapshot=>{renderOnline(snapshot.docs.map(d=>({id:d.id,...d.data()})));},error=>{console.warn('Could not load Online Now.',error);if(onlineGrid)onlineGrid.innerHTML='<div class="online-empty">Online status unavailable.</div>';});
+function hideOnlineNow(){
+  const panel=onlineGrid?.closest('.panel');
+  if(panel)panel.hidden=true;
+}
+hideOnlineNow();
+let stopOnlineWatch=null;
+function watchOnline(user){
+  if(stopOnlineWatch){stopOnlineWatch();stopOnlineWatch=null;}
+  if(!isAdminAccount(user)){hideOnlineNow();return;}
+  const panel=onlineGrid?.closest('.panel');
+  if(panel)panel.hidden=false;
+  stopOnlineWatch=onSnapshot(query(collection(db,'users'),orderBy('lastActiveAt','desc'),limit(8)),snapshot=>{
+    renderOnline(snapshot.docs.map(d=>({id:d.id,...d.data()})));
+  },error=>{console.warn('Could not load Online Now.',error);hideOnlineNow();});
+}

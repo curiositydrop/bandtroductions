@@ -61,6 +61,7 @@ function setPreview(id,file){
 async function handle(event,input,kind,previewId){
   if(input.dataset.settingProcessed==='true'){delete input.dataset.settingProcessed;return}
   const original=input.files?.[0];if(!original)return;
+  if(/image\/hei[cf]/i.test(original.type)||/\.hei[cf]$/i.test(original.name||'')){input.value='';if(status)status.textContent='HEIC photos can\'t be uploaded from the browser. Export a JPEG and try again.';return;}
   event.stopImmediatePropagation();
   input.disabled=true;if(status)status.textContent=kind==='avatar'?'Opening avatar cropper…':'Opening banner cropper…';
   try{

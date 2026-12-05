@@ -1,6 +1,6 @@
 import { auth, db } from './firebase-dev.js';
 import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js';
-import { collection, doc, onSnapshot, orderBy, query, serverTimestamp, updateDoc } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js';
+import { collection, doc, onSnapshot, query, serverTimestamp, updateDoc, where } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js';
 import { injectShowEvents } from './show-events-jsonld.js?v=1';
 
 const ADMIN_EMAIL='mbergeron79@gmail.com';
@@ -126,7 +126,7 @@ function forceFinalRender(){
 }
 
 onAuthStateChanged(auth,user=>{currentUser=user||null;forceFinalRender();});
-const postsQuery=query(collection(db,'posts'),orderBy('createdAt','desc'));
+const postsQuery=query(collection(db,'posts'),where('category','==','show'));
 onSnapshot(postsQuery,snapshot=>{latestPosts=snapshot.docs.map(d=>({id:d.id,...d.data()}));forceFinalRender();},error=>console.warn('Upcoming Shows admin/details enhancer unavailable.',error));
 window.addEventListener('focus',renderShows);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')renderShows();});

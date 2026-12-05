@@ -1,6 +1,6 @@
 import { auth, db } from './firebase-dev.js';
 import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js';
-import { collection, doc, getDoc, getDocs, onSnapshot, query, where } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js';
+import { collection, doc, getDoc, getDocs, limit, onSnapshot, orderBy, query, where } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js';
 
 const cache=new Map();
 const adminCache={value:undefined};
@@ -213,7 +213,14 @@ if(feed){
   observer.observe(feed,{childList:true,subtree:true});
 }
 
-onSnapshot(collection(db,'posts'),snap=>{
-  latestPosts=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>{const diff=postMs(b)-postMs(a);return diff||String(a.id).localeCompare(String(b.id));});
+const sharedPostId=new URLSearchParams(location.search).get('post')||'';
+let sharedPostCache;
+onSnapshot(query(collection(db,'posts'),orderBy('createdAt','desc'),limit(30)),async snap=>{
+  let posts=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>{const diff=postMs(b)-postMs(a);return diff||String(a.id).localeCompare(String(b.id));});
+  if(sharedPostId&&!posts.some(p=>p.id===sharedPostId)){
+    if(sharedPostCache===undefined){try{const extra=await getDoc(doc(db,'posts',sharedPostId));sharedPostCache=extra.exists()?{id:extra.id,...extra.data()}:null;}catch{sharedPostCache=null;}}
+    if(sharedPostCache)posts=[...posts,sharedPostCache].sort((a,b)=>{const diff=postMs(b)-postMs(a);return diff||String(a.id).localeCompare(String(b.id));});
+  }
+  latestPosts=posts;
   queueApply();
 },error=>console.warn('Could not decorate dashboard posts.',error));
