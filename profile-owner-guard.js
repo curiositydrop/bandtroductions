@@ -12,7 +12,7 @@ if (editButton) {
 onAuthStateChanged(auth, (user) => {
   if (!editButton) return;
 
-  const ownsProfile = Boolean(user && profileId && user.uid === profileId);
+  const ownsProfile = Boolean(user && (!profileId || user.uid === profileId));
   editButton.hidden = !ownsProfile;
   editButton.style.setProperty('display', ownsProfile ? 'inline-flex' : 'none', 'important');
 });

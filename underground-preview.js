@@ -505,7 +505,7 @@ function renderMemberCommunity(){
 }
 function setHeroButtons(user){
   const links=[...(heroPanel?.querySelectorAll('.btns a')||[])];if(links.length<2)return;
-  const labels=user?[['CREATE POST','#create-post'],['MY PROFILE','profile.html']]:[['JOIN FREE','signup.html'],['EXPLORE BANDS','bands.html']];
+  const labels=user?[['CREATE POST','#create-post'],['MY PROFILE','profile.html?id='+user.uid]]:[['JOIN FREE','signup.html'],['EXPLORE BANDS','bands.html']];
   labels.forEach(([t,h],i)=>{links[i].textContent=t;links[i].setAttribute('href',h);});
   if(user)links[0].addEventListener('click',openComposer);else links[0].removeEventListener('click',openComposer);
   try{if(user)localStorage.setItem('bt_member','1');else localStorage.removeItem('bt_member');}catch(e){}
