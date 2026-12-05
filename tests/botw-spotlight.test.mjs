@@ -56,7 +56,7 @@ test('spotlight stays off admin, voting, signup, checkout, and band websites', (
   assert.equal(spotlightAllowed('/index.html', ''), true);
   assert.equal(spotlightAllowed('/bands.html', ''), true);
   assert.equal(spotlightAllowed('/musicians.html', ''), true);
-  assert.equal(spotlightAllowed('/radio.html', ''), true);
+  assert.equal(spotlightAllowed('/radio.html', ''), false);
   assert.equal(spotlightAllowed('/about.html', ''), true);
   assert.equal(spotlightAllowed('/venues.html', ''), true);
   assert.equal(spotlightAllowed('/merch.html', ''), true);

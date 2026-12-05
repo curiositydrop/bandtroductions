@@ -60,8 +60,6 @@ async function normalizeAccountRoles(user) {
       displayName: 'BANDtroductions Admin',
       profileEmoji: '🤘',
       bio: 'BANDtroductions administrator.',
-      imageUrl: '',
-      bannerImageUrl: '',
       sceneSupporter: false,
       isAdmin: true,
       claimedLegacyProfile: false,

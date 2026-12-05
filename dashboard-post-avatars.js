@@ -1,8 +1,20 @@
-import { db } from './firebase-dev.js';
+import { auth, db } from './firebase-dev.js';
+import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js';
 import { collection, doc, getDoc, getDocs, onSnapshot, query, where } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js';
 
 const cache=new Map();
 const adminCache={value:undefined};
+let authUser;
+const authReady=new Promise(resolve=>{
+  onAuthStateChanged(auth,user=>{authUser=user||null;resolve(authUser);});
+});
+let publishedProfilesPromise=null;
+function publishedProfiles(){
+  if(!publishedProfilesPromise){
+    publishedProfilesPromise=getDocs(query(collection(db,'profiles'),where('published','==',true))).then(snap=>snap.docs.map(d=>({id:d.id,...d.data()}))).catch(error=>{publishedProfilesPromise=null;throw error;});
+  }
+  return publishedProfilesPromise;
+}
 const adminAvatarFallback='bt-admin-avatar.svg?v=1';
 const authorId=p=>p.authorId||p.authorUid||p.uid||p.userId||p.ownerId||p.createdBy||'';
 const imageFor=p=>p?.imageUrl||p?.profileImageUrl||p?.profilePhotoUrl||p?.avatarUrl||p?.photoURL||p?.photoUrl||p?.profileImage||p?.profilePhoto||p?.profilePic||p?.profilePicture||p?.avatar||p?.bandLogo||p?.logoUrl||p?.logoURL||p?.logo||p?.image||'';
@@ -13,11 +25,11 @@ const normalized=value=>String(value||'').trim().toLowerCase().replace(/[^a-z0-9
 
 async function queryFirst(field,value){
   if(!value)return null;
+  await authReady;
+  if(!authUser)return null;
   try{
-    const snap=await getDocs(query(collection(db,'profiles'),where(field,'==',value)));
-    if(snap.empty)return null;
-    const picked=snap.docs.find(d=>d.data()?.published===true)||snap.docs[0];
-    return {id:picked.id,...picked.data()};
+    const profiles=await publishedProfiles();
+    return profiles.find(p=>p[field]===value)||null;
   }catch(error){
     console.warn(`Dashboard profile lookup skipped for ${field}.`,error);
     return null;
@@ -25,6 +37,8 @@ async function queryFirst(field,value){
 }
 
 async function profile(uid,name=''){
+  await authReady;
+  if(!authUser)return null;
   const key=uid?`uid:${uid}`:`name:${normalized(name)}`;
   if(cache.has(key))return cache.get(key);
   let data=null;
@@ -55,6 +69,8 @@ async function profile(uid,name=''){
 
 async function adminProfile(){
   if(adminCache.value!==undefined)return adminCache.value;
+  await authReady;
+  if(!authUser)return null;
   let data=await queryFirst('displayName','BANDtroductions Admin');
   if(!data)data=await queryFirst('name','BANDtroductions Admin');
   adminCache.value=data||null;

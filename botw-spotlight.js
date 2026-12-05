@@ -33,6 +33,7 @@ const DENY_FILES = new Set([
   'edit-band-profile.html',
   'submit-audition.html',
   'radio-submit.html',
+  'radio.html',
   'popup.html'
 ]);
 

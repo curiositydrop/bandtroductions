@@ -352,8 +352,11 @@ function renderProfileSummary(user, profile={}, comp=null){
   }
   actions.innerHTML=html;actions.hidden=!html;
   const avatarImg=summary.querySelector('.dashboard-profile-avatar img');
-  if(avatarImg&&isAdmin){
-    avatarImg.addEventListener('error',()=>{if(!avatarImg.src.endsWith('bt-admin-avatar.svg?v=1'))avatarImg.src=adminAvatarFallback;},{once:true});
+  if(avatarImg){
+    avatarImg.addEventListener('error',()=>{
+      if(isAdmin&&!avatarImg.src.endsWith('bt-admin-avatar.svg?v=1')){avatarImg.src=adminAvatarFallback;return;}
+      avatarImg.replaceWith(document.createTextNode(initialsFor(name)));
+    });
   }
   summary.hidden=false;
 }
@@ -607,13 +610,13 @@ onAuthStateChanged(auth,async user=>{
     let comp=null;
     try{const compSnap=await getDoc(doc(db,'botwWebsiteComps',user.uid));comp=compSnap.exists()?compSnap.data():null;}catch(compError){console.warn('Band of the Week comp could not be loaded.',compError);}
     signedInProfile=profile;
+    if(title)title.textContent='My Profile';
+    renderProfileSummary(user,profile,comp);
+    if(profileLink){profileLink.textContent='View / Edit Profile';profileLink.href=`profile.html?id=${encodeURIComponent(user.uid)}`;profileLink.style.display='none';}
     try{
       const tagSnap=await getDocs(query(collection(db,'profiles'),where('published','==',true)));
       dashboardTagProfiles=tagSnap.docs.map(d=>{const p=d.data()||{};return{profileId:d.id,recipientId:p.ownerId||d.id,displayName:String(p.displayName||'').trim(),accountType:p.accountType||'member'}}).filter(p=>p.displayName);
     }catch(tagError){console.warn('Profile tagging list unavailable.',tagError);dashboardTagProfiles=[];}
-    if(title)title.textContent='My Profile';
-    renderProfileSummary(user,profile,comp);
-    if(profileLink){profileLink.textContent='View / Edit Profile';profileLink.href=`profile.html?id=${encodeURIComponent(user.uid)}`;profileLink.style.display='none';}
   }catch(error){
     console.warn('Could not load profile for dashboard.',error);
     renderProfileSummary(user,{});

@@ -305,22 +305,13 @@ function render(){
 function ensureAudio(){
   if(audio)return audio;
   audio=new Audio();
-  audio.preload='auto';
-  audio.autoplay=true;
+  audio.preload='none';
+  audio.autoplay=false;
   audio.muted=true;
   audio.playsInline=true;
   audio.setAttribute('playsinline','');
   audio.addEventListener('ended',()=>synchronize(false));
   return audio;
-}
-
-async function tryMutedAutoplay(key){
-  ensureAudio();
-  if(autoplayAttemptedKey===key)return;
-  autoplayAttemptedKey=key;
-  audio.muted=true;
-  if(userUnmuted)audio.muted=false;
-  try{await audio.play();}catch{/* Safari may require the LISTEN NOW tap. */}
 }
 
 async function synchronize(forcePlay=false){
@@ -359,6 +350,9 @@ async function synchronize(forcePlay=false){
   const src=item.audioUrl;
   const key=`${p.id}|${pos.index}|${item.id||item.title}`;
   const abs=new URL(src,location.href).href;
+  // Do not fetch the current song until LISTEN. preload none is not enough:
+  // assigning src and calling load() still downloads the file.
+  if(!forcePlay&&!userUnmuted&&!audio.src)return;
   if(audio.src!==abs||currentKey!==key){
     currentKey=key;
     autoplayAttemptedKey='';
@@ -371,11 +365,11 @@ async function synchronize(forcePlay=false){
       try{audio.currentTime=Math.min(offset,Math.max(0,(audio.duration||offset+1)-.25));}catch{}
       if(forcePlay||userUnmuted){
         try{await audio.play();}catch{}
-      }else{
-        await tryMutedAutoplay(key);
       }
       render();
     },{once:true});
+    // preload none will not fetch until play(); a tap must start the load or loadedmetadata never fires.
+    if(forcePlay||userUnmuted){try{await audio.play();}catch{}}
     return;
   }
   if(audio.readyState>0&&Math.abs((audio.currentTime||0)-pos.offsetSeconds)>3){
@@ -384,8 +378,6 @@ async function synchronize(forcePlay=false){
   audio.muted=!userUnmuted;
   if(forcePlay||userUnmuted){
     try{await audio.play();}catch{}
-  }else if(audio.paused){
-    await tryMutedAutoplay(key);
   }
 }
 

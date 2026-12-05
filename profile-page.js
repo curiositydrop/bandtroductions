@@ -45,6 +45,12 @@ function initialsFor(name) {
   return (name || '').trim().split(/\s+/).filter(Boolean).slice(0,2).map(part => part[0]).join('').toUpperCase() || 'BT';
 }
 
+function retryUrl(url) {
+  const retry = new URL(url, location.href);
+  retry.searchParams.set('bt_retry', '1');
+  return retry.href;
+}
+
 function preloadImage(url) {
   return new Promise(resolve => {
     if (!url) { resolve(); return; }
@@ -212,9 +218,23 @@ async function loadProfile(user) {
     document.getElementById('profile-support').hidden = type === 'fan';
 
     const cover = document.getElementById('profile-cover');
-    cover.style.backgroundImage = banner
-      ? `linear-gradient(to bottom,rgba(0,0,0,.05),rgba(0,0,0,.26)),url("${banner.replace(/"/g,'\\"')}")`
-      : '';
+    const paintBanner = (url) => {
+      cover.style.backgroundImage = url
+        ? `linear-gradient(to bottom,rgba(0,0,0,.05),rgba(0,0,0,.26)),url("${String(url).replace(/"/g,'\\"')}")`
+        : '';
+    };
+    paintBanner(banner);
+    if (banner) {
+      const probe = new Image();
+      let retried = false;
+      probe.addEventListener('error', () => {
+        if (retried) { paintBanner(''); return; }
+        retried = true;
+        try { probe.src = retryUrl(banner); } catch { paintBanner(''); }
+      });
+      probe.addEventListener('load', () => { if (retried) paintBanner(probe.src); });
+      probe.src = banner;
+    }
 
     const avatar = document.getElementById('profile-avatar');
     avatar.replaceChildren();
@@ -222,7 +242,13 @@ async function loadProfile(user) {
       const img = document.createElement('img');
       img.src = avatarUrl;
       img.alt = `${loadedProfile.displayName || 'Member'} profile image`;
-      img.addEventListener('error', () => { avatar.textContent = initialsFor(loadedProfile.displayName); });
+      img.addEventListener('error', () => {
+        if (!img.dataset.retried) {
+          img.dataset.retried = '1';
+          try { img.src = retryUrl(avatarUrl); return; } catch { /* use initials */ }
+        }
+        avatar.textContent = initialsFor(loadedProfile.displayName);
+      });
       avatar.appendChild(img);
     } else {
       avatar.textContent = initialsFor(loadedProfile.displayName);

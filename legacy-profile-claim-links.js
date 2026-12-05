@@ -1,5 +1,6 @@
-import { db } from './firebase-dev.js';
-import { collection, getDocs } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js';
+import { auth, db } from './firebase-dev.js';
+import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js';
+import { collection, getDocs, query, where } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js';
 
 function isSitePage(file){const page=(location.pathname.replace(/\/+$/,'')||'/').split('/').pop();const base=String(file).replace(/\.html$/,'');return page===file||page===base}
 const directoryType=isSitePage('bands.html')?'band':isSitePage('musicians.html')?'musician':isSitePage('venues.html')?'venue':'';
@@ -122,9 +123,11 @@ function withTimeout(promise,ms){
 }
 
 async function loadStatuses(){
+  const user=await new Promise(resolve=>{const stop=onAuthStateChanged(auth,next=>{stop();resolve(next||null);});});
+  if(!user){queueInstall();return;}
   const next=new Map();
   const results=await Promise.allSettled([
-    withTimeout(getDocs(collection(db,'profiles')),8000),
+    withTimeout(getDocs(query(collection(db,'profiles'),where('published','==',true))),8000),
     withTimeout(getDocs(collection(db,'profileClaims')),8000)
   ]);
 

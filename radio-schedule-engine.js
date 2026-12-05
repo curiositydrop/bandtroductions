@@ -1,6 +1,5 @@
 import { planCommercialBreak, commercialAtOffset } from './radio-break-planner.mjs';
 import { paidAdSeconds } from './radio-break-fill.mjs';
-import './radio-control-room-ux-fix.js?v=1';
 
 export const RADIO_TIMEZONE='America/New_York';
 
