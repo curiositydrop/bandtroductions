@@ -327,6 +327,9 @@ function ensureProfileSummary(){
     .dashboard-profile-upgrade{display:inline-block;margin-top:5px;color:#25c7c1;font-weight:800;font-size:11px;text-decoration:underline;text-underline-offset:2px}
     @media(max-width:650px){.dashboard-profile-upgrade{font-size:8px;margin-top:3px}}
     .dashboard-profile-avatar{width:54px;height:54px;border:1px solid #466;border-radius:4px;overflow:hidden;background:#171a1a;display:grid;place-items:center;color:var(--teal);font-weight:900}
+    .dashboard-profile-messages{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 10px 8px;padding:7px 8px;border:1px solid #25c7c1;border-radius:8px;background:#071414;color:#25c7c1;font-weight:900;font-size:12px;text-decoration:none}
+    .dashboard-profile-messages[hidden]{display:none!important}
+    @media(max-width:650px){.dashboard-profile-messages{margin:4px;padding:4px 5px;font-size:8px}}
     .dashboard-profile-avatar img{width:100%;height:100%;object-fit:cover;display:block}
     .dashboard-profile-name{font-weight:900;color:var(--teal);font-size:13px;line-height:1.2;overflow-wrap:anywhere}
     .dashboard-profile-type{margin-top:3px;color:#8f9999;font-size:10px;text-transform:uppercase;letter-spacing:.04em}
@@ -354,7 +357,7 @@ function renderProfileSummary(user, profile={}, comp=null){
   const isArtist=accountType==='band'||accountType==='musician';
   const isSiteOwner=user.uid==='19MH0ZzVlPVN4ediF4PesZR5TY13';
   // One profile link: the whole card (avatar + name + type) opens the profile.
-  summary.innerHTML=`<a class="dashboard-profile-main" href="${profileUrl}" aria-label="View or edit my profile"><span class="dashboard-profile-avatar">${effectiveImage?`<img src="${safeText(effectiveImage)}" alt="${safeText(name)}">`:safeText(initialsFor(name))}</span><span><span class="dashboard-profile-name">${safeText(name)}</span><span class="dashboard-profile-type">${safeText(type)}</span><span class="dashboard-profile-view">View / edit profile →</span></span></a>`;
+  summary.innerHTML=`<a class="dashboard-profile-main" href="${profileUrl}" aria-label="View or edit my profile"><span class="dashboard-profile-avatar">${effectiveImage?`<img src="${safeText(effectiveImage)}" alt="${safeText(name)}">`:safeText(initialsFor(name))}</span><span><span class="dashboard-profile-name">${safeText(name)}</span><span class="dashboard-profile-type">${safeText(type)}</span><span class="dashboard-profile-view">View / edit profile →</span></span></a><a class="dashboard-profile-messages" id="bt-profile-messages" href="messages.html" hidden>Messages <span class="bt-unread-badge" data-bt-unread-badge hidden>0</span></a>`;
   // Account actions use the profile and optional Band of the Week comp already loaded.
   let actions=profilePanel.querySelector('.dashboard-account-actions');
   if(!actions){actions=document.createElement('div');actions.className='dashboard-account-actions';summary.insertAdjacentElement('afterend',actions);}
@@ -379,6 +382,7 @@ function renderProfileSummary(user, profile={}, comp=null){
     });
   }
   summary.hidden=false;
+  window.btPaintUnread?.();
 }
 
 function clearProfileSummary(){

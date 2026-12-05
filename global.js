@@ -65,7 +65,7 @@
 })();
 
 Promise.all([
-  fetch('global-header-v2.html?v=20261105-nav',{cache:'no-cache'}).then(response=>{if(!response.ok)throw new Error(`Header request failed: ${response.status}`);return response.text();}),
+  fetch('global-header-v2.html?v=20261205-messages',{cache:'no-cache'}).then(response=>{if(!response.ok)throw new Error(`Header request failed: ${response.status}`);return response.text();}),
   fetch('global.html?v=20261129-footer-teal',{cache:'no-cache'}).then(response=>{if(!response.ok)throw new Error(`Footer request failed: ${response.status}`);return response.text();})
 ])
   .then(async ([headerHtml,footerHtml]) => {
@@ -79,8 +79,10 @@ Promise.all([
       headerTarget.querySelectorAll('.bt-nav a').forEach(link=>{
         const isActive=(link.dataset.page||'').toLowerCase()===active;
         link.classList.toggle('bt-active',isActive);
-        if(isActive)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
+        if(isActive)link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
       });
+      window.btPaintUnread?.();
       await initializeAuthNavigation();
     }
     if(footerTarget){
@@ -134,3 +136,4 @@ import('./admin-navigation.js?v=3').catch(error=>console.error('Error loading ad
 import('./social-interactions.js?v=3').catch(error=>console.error('Error loading social interactions:',error));
 import('./presence.js?v=20261205-online').catch(error=>console.error('Error loading online presence:',error));
 import('./botw-spotlight.js?v=3').catch(()=>{});
+import('./message-alerts.js').catch(error=>console.error('Error loading message alerts:',error));

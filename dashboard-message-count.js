@@ -4,13 +4,16 @@ import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.16.0/f
 import { collection, getDocs, onSnapshot, query, where } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js';
 import { isAdminAccount } from './admin-access.js';
 
-const messagesLink=document.getElementById('messages-link');
 const notificationsLink=[...document.querySelectorAll('.left .menu a')].find(a=>new URL(a.href,location.href).pathname.endsWith('/notifications.html'))||null;
-let messageUnsub=null;
 let notificationUnsubs=[];
 let authGeneration=0;
 let unreadMessages=0;
 let unreadNotifications=0;
+
+window.addEventListener('bt:message-unread-count', event => {
+  unreadMessages = Number(event.detail?.count) || 0;
+  publishUnreadCount();
+});
 
 function publishUnreadCount(){
   const count=unreadMessages+unreadNotifications;
@@ -55,10 +58,7 @@ function syncAdminLink(user){
   menu.insertBefore(adminLink,logout||null);
 }
 
-function stampMs(stamp){return stamp?.toMillis?stamp.toMillis():(stamp?.seconds?stamp.seconds*1000:0);}
-
 function clearListeners(){
-  if(messageUnsub){messageUnsub();messageUnsub=null;}
   notificationUnsubs.forEach(unsub=>unsub());
   notificationUnsubs=[];
 }
@@ -82,26 +82,11 @@ onAuthStateChanged(auth,async user=>{
   const generation=++authGeneration;
   syncAdminLink(user);
   clearListeners();
-  unreadMessages=0;
+  unreadMessages=window.__btUnreadMessages||0;
   unreadNotifications=0;
-  const messageBadge=ensureBadge(messagesLink);
   const notificationBadge=ensureBadge(notificationsLink);
-  if(!user){messageBadge?.remove();notificationBadge?.remove();publishUnreadCount();return;}
-
-  messageUnsub=onSnapshot(collection(db,'messageInboxes',user.uid,'items'),snap=>{
-    if(generation!==authGeneration)return;
-    let unread=0;
-    snap.docs.forEach(d=>{
-      const row=d.data();
-      const updated=stampMs(row.updatedAt);
-      const read=stampMs(row.readAt);
-      const sender=row.lastSenderId||'';
-      if(updated>read&&sender&&sender!==user.uid)unread++;
-    });
-    unreadMessages=unread;
-    updateBadge(messagesLink,messageBadge,unread,'conversation');
-    publishUnreadCount();
-  },error=>{console.warn('Unread message count unavailable.',error);unreadMessages=0;if(messageBadge)messageBadge.style.display='none';publishUnreadCount();});
+  if(!user){notificationBadge?.remove();publishUnreadCount();return;}
+  publishUnreadCount();
 
   try{
     const recipientIds=await notificationRecipientIds(user);
