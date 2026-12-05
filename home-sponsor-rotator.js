@@ -16,19 +16,19 @@ if (sponsorCard) {
     },
     {
       type: 'image',
-      image: 'IMG_0908.jpeg',
+      image: 'IMG_0908.webp',
       alt: 'The Plowzone Radio Show',
       url: 'sponsors.html'
     },
     {
       type: 'image',
-      image: 'IMG_0699.jpeg',
+      image: 'IMG_0699.webp',
       alt: 'Gone Rogue Records',
       url: 'sponsors.html'
     },
     {
       type: 'image',
-      image: '9A3AD6D7-8C0C-4C27-BE09-A19C2F0834AE.png',
+      image: '9A3AD6D7-8C0C-4C27-BE09-A19C2F0834AE.webp',
       alt: 'New Leaf Painting Company',
       url: 'sponsors.html'
     }

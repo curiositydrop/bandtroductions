@@ -9,7 +9,7 @@ if (panel) (async () => {
   try {
     const round = currentRound();
     const [dir, rounds, votes, cheerEntries] = await Promise.all([loadDirectory(), loadRounds(), round.state === 'prelaunch' ? [] : loadVotes(round.weekId).catch(() => []), round.state === 'prelaunch' ? [] : loadCheerEntries(round.weekId).catch(() => [])]);
-    const info = id => dir.get(id) || { name: id.replace(/-/g, ' '), image: 'IMG_9367.png', url: `${id}.html` };
+    const info = id => dir.get(id) || { name: id.replace(/-/g, ' '), image: 'IMG_9367.webp', url: `${id}.html` };
     const ranked = rankRound(votes, {}, cheerEntries, round.weekId);
     const scored = cheerScoringOn(round.weekId);
     const unit = n => `${formatScore(n)} vote${n === 1 ? '' : 's'}`;

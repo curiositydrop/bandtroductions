@@ -9,7 +9,7 @@ export const SHOW_DELAY_MS = 2000;
 export const RADIO_HOUR_WEEK = '2026-11-16';
 const CSS_HREF = 'botw-spotlight.css?v=1';
 const SEEN_PREFIX = 'btBotwSpotlight:';
-const PLACEHOLDER_PHOTO = /(?:^|\/)IMG_9367\.png(?:\?.*)?$/i;
+const PLACEHOLDER_PHOTO = /(?:^|\/)IMG_9367\.(?:png|webp)(?:\?.*)?$/i;
 
 const DENY_FILES = new Set([
   'admin.html',

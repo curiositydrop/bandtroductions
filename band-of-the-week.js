@@ -10,7 +10,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const params = new URLSearchParams(location.search);
 const PENDING = 'botwPendingVote';
-const FALLBACK = 'IMG_9367.png';
+const FALLBACK = 'IMG_9367.webp';
 
 let user = null, guestUid = '', voteBusy = false, pendingBand = '', round = currentRound(), dir = new Map(), likes = {}, votes = [], cheers = {}, cheerEntries = [], cheerBusy = false, rounds = [], config = { cooldownWeeks: 0 }, ranked = { list: [], winners: [] }, resting = new Set();
 const focusBand = slugify(params.get('vote') || '');

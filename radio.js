@@ -6,7 +6,7 @@ const cfg={apiKey:'AIzaSyApLiiJsKTw1Fp8J3aQatMqiSZoP_6EycE',authDomain:'bandfanw
 const app=getApps().find(a=>a.name==='radio-public')||initializeApp(cfg,'radio-public');const db=getDatabase(app);
 const PLAYLIST_PATH='RadioTracks/__station';
 const audio=document.getElementById('audioPlayer'),cover=document.getElementById('trackCover'),title=document.getElementById('trackTitle'),artist=document.getElementById('trackArtist'),profile=document.getElementById('profileLink'),recent=document.getElementById('recentList');
-const DEFAULT_COVER='IMG_9367.png';let playlists={},tracks={},currentKey='',userWantsPlay=false,switching=false,lastCounted='';
+const DEFAULT_COVER='IMG_9367.webp';let playlists={},tracks={},currentKey='',userWantsPlay=false,switching=false,lastCounted='';
 
 const esc=v=>String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot',"'":'&#039;'}[c]));
 function approvedFallback(){return Object.entries(tracks).map(([id,t])=>({id,...t})).filter(t=>t.approved===true&&t.audioUrl&&Number(t.durationSeconds)>0).sort((a,b)=>String(a.artist||'').localeCompare(String(b.artist||'')));}

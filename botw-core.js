@@ -200,7 +200,7 @@ export async function loadDirectory() {
       new DOMParser().parseFromString(html, 'text/html').querySelectorAll('.profile-card').forEach(c => {
         const name = c.querySelector('h3')?.textContent?.trim(); if (!name) return;
         const img = c.querySelector('img'); const meta = [...c.querySelectorAll('p')].map(p => p.textContent.trim()).filter(Boolean)[0] || '';
-        map.set(slugify(name), { name, image: img?.getAttribute('src') || img?.getAttribute('data-src') || 'IMG_9367.png', url: c.querySelector('a.button')?.getAttribute('href') || '#', meta });
+        map.set(slugify(name), { name, image: img?.getAttribute('src') || img?.getAttribute('data-src') || 'IMG_9367.webp', url: c.querySelector('a.button')?.getAttribute('href') || '#', meta });
       });
     } catch (e) { console.warn('directory', page, e); }
   }

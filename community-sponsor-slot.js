@@ -3,9 +3,9 @@ const intro = document.querySelector('.community-intro');
 if (intro && !document.getElementById('community-sponsor-hero')) {
   const sponsors = [
     { image: 'ff796046372b48681a359daff6375626.jpeg', name: 'Rock Rage Radio', url: 'sponsors.html' },
-    { image: 'IMG_0908.jpeg', name: 'The Plowzone Radio Show', url: 'sponsors.html' },
-    { image: 'IMG_0699.jpeg', name: 'Gone Rogue Records', url: 'sponsors.html' },
-    { image: '9A3AD6D7-8C0C-4C27-BE09-A19C2F0834AE.png', name: 'New Leaf Painting Company', url: 'sponsors.html' }
+    { image: 'IMG_0908.webp', name: 'The Plowzone Radio Show', url: 'sponsors.html' },
+    { image: 'IMG_0699.webp', name: 'Gone Rogue Records', url: 'sponsors.html' },
+    { image: '9A3AD6D7-8C0C-4C27-BE09-A19C2F0834AE.webp', name: 'New Leaf Painting Company', url: 'sponsors.html' }
   ];
 
   const style = document.createElement('style');

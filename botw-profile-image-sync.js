@@ -3,7 +3,7 @@ import { collection, getDocs, query, where } from 'https://www.gstatic.com/fireb
 
 const normalize=value=>String(value||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 const slug=value=>normalize(value).replace(/\s+/g,'-');
-const FALLBACK='IMG_9367.png';
+const FALLBACK='IMG_9367.webp';
 const directory=new Map();
 
 function addEntry(name,image,url,meta=''){

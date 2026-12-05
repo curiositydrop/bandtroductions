@@ -96,7 +96,7 @@ style.textContent=`
 `;
 document.head.appendChild(style);
 
-const DEFAULT_COVER='IMG_9367.png';
+const DEFAULT_COVER='IMG_9367.webp';
 const RADIO_LOGO='bt-radio-logo-280.webp';
 const STATION_CONTROL_ID='__stationControl';
 let playlists={};

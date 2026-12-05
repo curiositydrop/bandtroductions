@@ -2,23 +2,38 @@ User-agent: *
 Allow: /
 # Unused legacy header fragment (not loaded by any page).
 Disallow: /globalold.html
+Disallow: /underground-preview.html
+Disallow: /preview/
+Disallow: /_preview/
 
 # Allow OpenAI's search crawler to discover and cite public pages.
 User-agent: OAI-SearchBot
 Allow: /
 Disallow: /globalold.html
+Disallow: /underground-preview.html
+Disallow: /preview/
+Disallow: /_preview/
 
 # Link-preview crawlers. They already match User-agent: *, including /og/.
 User-agent: facebookexternalhit
 Allow: /
 Disallow: /globalold.html
+Disallow: /underground-preview.html
+Disallow: /preview/
+Disallow: /_preview/
 
 User-agent: Facebot
 Allow: /
 Disallow: /globalold.html
+Disallow: /underground-preview.html
+Disallow: /preview/
+Disallow: /_preview/
 
 User-agent: Twitterbot
 Allow: /
 Disallow: /globalold.html
+Disallow: /underground-preview.html
+Disallow: /preview/
+Disallow: /_preview/
 
 Sitemap: https://bandtroductions.com/sitemap.xml

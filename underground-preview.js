@@ -375,10 +375,10 @@ function renderSponsors(){
   if(!sponsorGrid)return;
   const sponsors=[
     {name:'Rock Rage Radio',image:'ff796046372b48681a359daff6375626.jpeg',url:'http://www.rockrageradio.com'},
-    {name:'The Plowzone Radio Show',image:'IMG_0908.jpeg',url:'sponsors.html'},
-    {name:'Gone Rogue Records',image:'IMG_0699.jpeg',url:'sponsors.html'},
-    {name:'New Leaf Painting Company',image:'9A3AD6D7-8C0C-4C27-BE09-A19C2F0834AE.png',url:'https://www.newleafpaintingco.com'},
-    {name:'Woodies Drumsticks',image:'Logo.jpeg',url:'https://woodiesdrumsticks.com/bandtroductions'}
+    {name:'The Plowzone Radio Show',image:'IMG_0908.webp',url:'sponsors.html'},
+    {name:'Gone Rogue Records',image:'IMG_0699.webp',url:'sponsors.html'},
+    {name:'New Leaf Painting Company',image:'9A3AD6D7-8C0C-4C27-BE09-A19C2F0834AE.webp',url:'https://www.newleafpaintingco.com'},
+    {name:'Woodies Drumsticks',image:'Logo.webp',url:'https://woodiesdrumsticks.com/bandtroductions'}
   ];
   sponsorGrid.replaceChildren();
   sponsors.forEach(s=>{const a=document.createElement('a');a.className='sponsor';a.href=s.url;if(/^https?:/i.test(s.url)){a.target='_blank';a.rel='noopener';}a.title=s.name;a.style.cssText='padding:4px;overflow:hidden;text-decoration:none';const img=document.createElement('img');img.src=s.image;img.alt=s.name;img.loading='lazy';img.style.cssText='display:block;width:100%;height:100%;max-height:82px;object-fit:contain';a.appendChild(img);sponsorGrid.appendChild(a);});

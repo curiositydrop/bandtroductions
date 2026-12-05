@@ -1,7 +1,7 @@
 // Merge published Firestore profiles into the Band of the Week directory map.
 // Pure helpers, no Firebase — loadDirectory in botw-core.js supplies the docs.
 
-export const DIRECTORY_PLACEHOLDER = /(?:^|\/)IMG_9367\.png(?:\?.*)?$/i;
+export const DIRECTORY_PLACEHOLDER = /(?:^|\/)IMG_9367\.(?:png|webp)(?:\?.*)?$/i;
 
 export function directoryImageMissing(src) {
   const value = String(src || '').trim();
@@ -73,7 +73,7 @@ export function mergePublishedProfiles(map, profiles, slugifyName) {
     }
     map.set(slug, {
       name,
-      image: realImage || 'IMG_9367.png',
+      image: realImage || 'IMG_9367.webp',
       url,
       meta
     });
