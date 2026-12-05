@@ -290,7 +290,7 @@ async function loadProfile(user) {
       shareButton.hidden = false;
       editButton.href = `profile-setup.html?id=${encodeURIComponent(profileId)}`;
       editButton.textContent = profileLocationComplete(loadedProfile) ? 'Edit Profile' : '● Edit Profile';
-      if(!profileLocationComplete(loadedProfile)){editButton.title='Profile update needed: add City / Town, State / Province / Region, and Country.';editButton.style.borderColor='#8a3d3d';editButton.style.color='#ffb4b4'}
+      if(!profileLocationComplete(loadedProfile)){editButton.title='Profile update needed: add City / Town, State / Province / Region, and Country.'}
       editButton.hidden = !isOwner;
     const planLink = document.getElementById('profile-plan-link');
     if (planLink) {
