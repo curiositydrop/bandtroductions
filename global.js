@@ -132,5 +132,5 @@ import('./admin-access.js?v=3').catch(error=>console.error('Error loading accoun
 import('./account-role-ui-fix.js?v=1').catch(error=>console.error('Error loading resilient account controls:',error));
 import('./admin-navigation.js?v=3').catch(error=>console.error('Error loading admin navigation:',error));
 import('./social-interactions.js?v=3').catch(error=>console.error('Error loading social interactions:',error));
-import('./presence.js?v=1').catch(error=>console.error('Error loading online presence:',error));
+import('./presence.js?v=20261205-online').catch(error=>console.error('Error loading online presence:',error));
 import('./botw-spotlight.js?v=3').catch(()=>{});

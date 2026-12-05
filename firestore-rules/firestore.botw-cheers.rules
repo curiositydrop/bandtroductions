@@ -142,6 +142,54 @@ service cloud.firestore {
     }
 
     /*
+     * PUBLIC ONLINE NOW
+     * Document ID: the member's auth uid (1–128 letters or digits).
+     * Fields (all required, no others):
+     *   displayName: string, 1–80 chars, must contain a non-space
+     *   avatarUrl: string, empty or an https URL up to 2000 chars
+     *   accountType: "band", "musician", "venue", "fan", or ""
+     *   profileHref: exactly "profile.html?id=" + uid
+     *   lastActiveAt: request.time (server timestamp only)
+     * Anyone may read. Only that member may create or update.
+     * Only that member or an admin may delete. No email or private fields.
+     */
+    function validPresence(uid) {
+      return uid.matches('^[A-Za-z0-9]{1,128}$')
+        && request.resource.data.keys().hasOnly([
+          'displayName', 'avatarUrl', 'accountType', 'profileHref', 'lastActiveAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'displayName', 'avatarUrl', 'accountType', 'profileHref', 'lastActiveAt'
+        ])
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() > 0
+        && request.resource.data.displayName.size() <= 80
+        && request.resource.data.displayName.matches('.*\\S.*')
+        && request.resource.data.avatarUrl is string
+        && (
+          request.resource.data.avatarUrl == ''
+          || (
+            request.resource.data.avatarUrl.size() <= 2000
+            && request.resource.data.avatarUrl.matches('^https://\\S+$')
+          )
+        )
+        && request.resource.data.accountType in ['band', 'musician', 'venue', 'fan', '']
+        && request.resource.data.profileHref == 'profile.html?id=' + uid
+        && request.resource.data.lastActiveAt == request.time;
+    }
+
+    match /presence/{uid} {
+      allow read: if true;
+
+      allow create, update: if isSignedIn()
+        && request.auth.uid == uid
+        && validPresence(uid);
+
+      allow delete: if isSignedIn()
+        && (request.auth.uid == uid || isAdmin());
+    }
+
+    /*
      * COMMUNITY PROFILES
      */
     match /profiles/{profileId} {

@@ -1,11 +1,12 @@
 import { compNote, websiteMerchAccess } from './botw-comp-access.mjs?v=1';
+import { isSafeFeaturedHref } from './featured-cache.mjs';
 import { auth, db } from './firebase-dev.js';
 import { onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js';
 import { addDoc, collection, doc, getDoc, getDocs, limit, onSnapshot, orderBy, query, serverTimestamp, setDoc, where } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js';
 import { isAdminAccount } from './admin-access.js';
 
 // Keep the dashboard user's Online Now heartbeat active while they remain on the homepage.
-import('./presence.js').catch(error=>console.warn('Presence heartbeat unavailable.',error));
+import('./presence.js?v=20261205-online').catch(error=>console.warn('Presence heartbeat unavailable.',error));
 import { injectShowEvents } from './show-events-jsonld.js?v=1';
 
 // Slightly increase the ticker height without making the fixed header bulky.
@@ -16,6 +17,20 @@ tickerPolish.textContent=`
   @media(max-width:650px){.news-scroller-card{height:36px}}
 `;
 document.head.appendChild(tickerPolish);
+
+const onlineCue=document.createElement('style');
+onlineCue.id='bt-online-now-cue';
+onlineCue.textContent=`
+  .online-card{cursor:pointer;transition:border-color .15s ease,box-shadow .15s ease,transform .15s ease}
+  .online-card:hover,.online-card:focus-visible{border-color:#25c7c1;box-shadow:0 0 0 1px #25c7c1,0 6px 14px rgba(0,0,0,.35);transform:translateY(-1px)}
+  .online-card:active{transform:translateY(0);border-color:#73fff5}
+  .online-card:focus-visible{outline:2px solid #25c7c1;outline-offset:2px}
+  @media(prefers-reduced-motion:reduce){
+    .online-card{transition:none}
+    .online-card:hover,.online-card:focus-visible,.online-card:active{transform:none}
+  }
+`;
+document.head.appendChild(onlineCue);
 
 const feed = document.querySelector('.feed');
 const centerColumn=document.querySelector('.center');
@@ -385,30 +400,78 @@ function renderSponsors(){
   const more=document.createElement('a');more.className='sponsor';more.href='sponsors.html';more.textContent='VIEW ALL / BECOME A SPONSOR';more.style.textDecoration='none';sponsorGrid.appendChild(more);
 }
 
-async function renderOnline(users){
+const PRESENCE_WINDOW_MS=10*60*1000;
+const ADMIN_ONLINE_WINDOW_MS=150000;
+
+function onlineProfileHref(person){
+  const id=String(person.id||'');
+  if(!id) return '';
+  const href=`profile.html?id=${encodeURIComponent(id)}`;
+  const stored=String(person.profileHref||'').trim();
+  if(stored===href && isSafeFeaturedHref(stored)) return stored;
+  return isSafeFeaturedHref(href)?href:'';
+}
+
+function showOnlinePanel(){
+  const panel=onlineGrid?.closest('.panel');
+  if(panel) panel.hidden=false;
+}
+
+async function renderOnline(people,{enrichProfiles=false,windowMs=PRESENCE_WINDOW_MS}={}){
   if(!onlineGrid)return;
-  const cutoff=Date.now()-150000;
-  const active=users.filter(u=>u.lastActiveAt?.toDate&&u.lastActiveAt.toDate().getTime()>=cutoff).sort((a,b)=>b.lastActiveAt.toDate()-a.lastActiveAt.toDate()).slice(0,8);
-  if(!active.length){onlineGrid.innerHTML='<div class="online-empty">No one is active right now.</div>';return;}
-  const enriched=await Promise.all(active.map(async user=>{
-    try{
-      const snap=await getDoc(doc(db,'profiles',user.id));
-      return {id:user.id,...user,...(snap.exists()?snap.data():{})};
-    }catch{return user;}
-  }));
+  const cutoff=Date.now()-windowMs;
+  const active=people.filter(person=>stampMs(person.lastActiveAt)>=cutoff).sort((a,b)=>stampMs(b.lastActiveAt)-stampMs(a.lastActiveAt)).slice(0,8);
+  if(!active.length){onlineGrid.replaceChildren();hideOnlineNow();return;}
+  let rows=active;
+  if(enrichProfiles){
+    rows=await Promise.all(active.map(async person=>{
+      try{
+        const snap=await getDoc(doc(db,'profiles',person.id));
+        return {id:person.id,...person,...(snap.exists()?snap.data():{})};
+      }catch{return person;}
+    }));
+  }
   onlineGrid.replaceChildren();
-  enriched.forEach(person=>{
+  rows.forEach(person=>{
+    const href=onlineProfileHref(person);
+    if(!href)return;
     const name=person.displayName||person.name||person.bandName||person.venueName||'Member';
     const image=person.avatarUrl||person.photoURL||person.imageUrl||person.profileImage||person.avatar||'';
-    const a=document.createElement('a');
-    a.className='online-card';
-    a.href=`profile.html?id=${encodeURIComponent(person.id)}`;
-    a.title=`${name} is online`;
-    if(image){const img=document.createElement('img');img.src=image;img.alt=name;img.loading='lazy';a.appendChild(img);}else{const f=document.createElement('span');f.className='online-fallback';f.textContent=initialsFor(name);a.appendChild(f);}
-    const label=document.createElement('span');label.className='online-label';label.textContent=name;a.appendChild(label);
-    const dot=document.createElement('span');dot.className='online-dot';dot.setAttribute('aria-label','Online');a.appendChild(dot);
-    onlineGrid.appendChild(a);
+    const card=document.createElement('a');
+    card.className='online-card';
+    card.href=href;
+    card.title=`${name} is online`;
+    card.setAttribute('aria-label',`Open ${name}'s profile`);
+    if(image){
+      const img=document.createElement('img');
+      img.src=image;
+      img.alt='';
+      img.loading='lazy';
+      img.addEventListener('error',()=>{
+        const fallback=document.createElement('span');
+        fallback.className='online-fallback';
+        fallback.textContent=initialsFor(name);
+        img.replaceWith(fallback);
+      });
+      card.appendChild(img);
+    }else{
+      const fallback=document.createElement('span');
+      fallback.className='online-fallback';
+      fallback.textContent=initialsFor(name);
+      card.appendChild(fallback);
+    }
+    const label=document.createElement('span');
+    label.className='online-label';
+    label.textContent=name;
+    card.appendChild(label);
+    const dot=document.createElement('span');
+    dot.className='online-dot';
+    dot.setAttribute('aria-hidden','true');
+    card.appendChild(dot);
+    onlineGrid.appendChild(card);
   });
+  if(!onlineGrid.children.length){hideOnlineNow();return;}
+  showOnlinePanel();
 }
 
 
@@ -671,12 +734,19 @@ function hideOnlineNow(){
 }
 hideOnlineNow();
 let stopOnlineWatch=null;
+function watchAdminOnline(){
+  if(stopOnlineWatch){stopOnlineWatch();stopOnlineWatch=null;}
+  stopOnlineWatch=onSnapshot(query(collection(db,'users'),orderBy('lastActiveAt','desc'),limit(8)),snapshot=>{
+    renderOnline(snapshot.docs.map(d=>({id:d.id,...d.data()})),{enrichProfiles:true,windowMs:ADMIN_ONLINE_WINDOW_MS});
+  },error=>{console.warn('Could not load Online Now.',error);hideOnlineNow();});
+}
 function watchOnline(user){
   if(stopOnlineWatch){stopOnlineWatch();stopOnlineWatch=null;}
-  if(!isAdminAccount(user)){hideOnlineNow();return;}
-  const panel=onlineGrid?.closest('.panel');
-  if(panel)panel.hidden=false;
-  stopOnlineWatch=onSnapshot(query(collection(db,'users'),orderBy('lastActiveAt','desc'),limit(8)),snapshot=>{
+  stopOnlineWatch=onSnapshot(query(collection(db,'presence'),orderBy('lastActiveAt','desc'),limit(8)),snapshot=>{
     renderOnline(snapshot.docs.map(d=>({id:d.id,...d.data()})));
-  },error=>{console.warn('Could not load Online Now.',error);hideOnlineNow();});
+  },error=>{
+    if(isAdminAccount(user)){watchAdminOnline();return;}
+    if(error?.code!=='permission-denied') console.warn('Could not load Online Now.',error);
+    hideOnlineNow();
+  });
 }
