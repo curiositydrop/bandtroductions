@@ -26,12 +26,12 @@ const activeUid = () => memberUid() || guestUid;
 const myVote = () => { const uid = activeUid(); return uid && votes.find(v => v.uid === uid); };
 const myCheerCount = uid => (uid ? cheerEntries.filter(c => c.uid === uid).length : 0);
 const scoring = () => cheerScoringOn(round.weekId);
-// Rounds before 2026-12-07 are votes-only; later rounds count each cheer as a small part of a vote.
+// Rounds before 2026-12-07 are votes-only; later rounds count each cheer as 1/4 vote.
 const COPY = {
-  sub: { on: 'One free vote per fan, every week. Cheers count as a small part of a vote.', off: 'One free vote per fan, every week. Most votes wins.' },
+  sub: { on: 'One free vote per fan, every week. Each cheer counts as 1/4 vote.', off: 'One free vote per fan, every week. Most votes wins.' },
   vote: { on: '<strong>Vote</strong> once per week. No account needed.', off: '<strong>Vote</strong> once per week. No account needed. Votes decide the winner.' },
-  rule: { on: 'One official vote per fan per week on this browser. No account needed. Cheers count as a small part of a vote.', off: 'One official vote per fan per week on this browser. No account needed. Cheers show love but don\'t count toward the win.' },
-  win: { on: 'Winner = highest score (votes, plus a small part of a vote for each cheer). Tie → band that reached that score first → most likes → co-winners.', off: 'Winner = most votes. Tie → band that reached that total first → most likes → co-winners.' }
+  rule: { on: 'One official vote per fan per week on this browser. No account needed. Each cheer counts as 1/4 vote.', off: 'One official vote per fan per week on this browser. No account needed. Each cheer counts as 1/4 vote.' },
+  win: { on: 'Winner = highest score (votes, plus 1/4 vote for each cheer). Tie → band that reached that score first → most likes → co-winners.', off: 'Winner = most votes. Tie → band that reached that total first → most likes → co-winners.' }
 };
 function renderCopy() {
   const k = scoring() ? 'on' : 'off';
@@ -253,7 +253,7 @@ async function legacyCheer(id) {
   try { await cheer(round.weekId, id); } catch (err) { console.warn(err); }
 }
 
-// Later rounds: a cheer is a per-browser entry (same uid as the vote) worth a small part of a vote.
+// Later rounds: a cheer is a per-browser entry (same uid as the vote) worth 1/4 vote.
 // The cap per browser per round is enforced by Firestore rules; the page never shows the number.
 async function doCheer(id) {
   if (round.state !== 'voting') return toast('Cheering is closed for this week.');

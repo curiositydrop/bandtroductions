@@ -84,3 +84,7 @@
 @media(min-width:700px){.bw-howto{grid-template-columns:repeat(3,1fr)}.bw-band{grid-template-columns:34px 72px 1fr 300px}.bw-band img{width:72px;height:72px}.bw-acts{grid-column:auto}}
 .bw-modal[hidden],.bw-toast[hidden],.bw-feature[hidden],.bw-block[hidden]{display:none!important}
 .bw-btn[disabled]{opacity:.45;cursor:default}
+
+html{scroll-behavior:smooth}
+.bw-hof-jump{display:inline-flex;align-items:center;justify-content:center;margin:0 auto 14px;padding:10px 16px;border-color:#5a4a12;color:#ffcc33;background:#1b1606}
+#hall-of-fame{scroll-margin-top:90px}
