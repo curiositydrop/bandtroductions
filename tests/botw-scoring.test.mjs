@@ -66,12 +66,14 @@ test('formatScore trims trailing zeros', () => {
   assert.equal(formatScore(7.5), '7.5');
 });
 
-test('page copy: small-part-of-a-vote line is there and the cap is never shown to visitors', async () => {
+test('page copy: each-cheer-counts-as-1/4-vote line is there and the cap is never shown to visitors', async () => {
   const fs = await import('node:fs');
   const js = fs.readFileSync(new URL('../band-of-the-week.js', import.meta.url), 'utf8');
   const html = fs.readFileSync(new URL('../band-of-the-week.html', import.meta.url), 'utf8');
-  assert.match(html, /Cheers count as a small part of a vote\./);
+  assert.match(html, /Each cheer counts as 1\/4 vote\./);
   assert.doesNotMatch(html, /don't count toward the win|Votes decide the winner/);
+  assert.match(js, /Each cheer counts as 1\/4 vote\./);
+  assert.doesNotMatch(js, /don't count toward the win|small part of a vote/);
   assert.match(js, /all cheered out for this week/);
   // user-facing cheer strings must not contain the cap number
   const strings = [...js.matchAll(/toast\('([^']*)'\)|const done = '((?:[^'\\]|\\.)*)'/g)].map(m => m[1] || m[2]).join('\n');
