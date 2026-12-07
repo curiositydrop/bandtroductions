@@ -136,8 +136,7 @@ function canEdit(item) {
   return !isSeedId(item.id) && !!currentUser &&
     (isAdmin || item.ownerId === currentUser.uid);
 }
-// Keep the print size independent of the number of uploads. Place each
-// print in the shortest column, with seeded offsets for the scattered look.
+// Scatter prints across the full width, keeping positions repeatable for a given wall.
 function placePolaroids() {
   const mat = wallEl.parentElement;
   const wallWidth = wallEl.clientWidth;
@@ -147,31 +146,52 @@ function placePolaroids() {
   const width = window.innerWidth < 820
     ? Math.min(wallWidth * .192, wallWidth * .14 + 15)
     : Math.min(184, wallWidth * .152);
-  const available = wallWidth - 2 * margin;
-  const cols = Math.max(1, Math.floor(available / (width + 8)));
-  const cell = available / cols;
   wallEl.style.setProperty('--polaroid-width', width + 'px');
-  const heights = Array.from({length: cols}, (_, i) => margin + (i % 3) * width * .12);
-  const columnCounts = Array(cols).fill(0);
-  cards.forEach(card => {
+  const placed = [];
+  const maxCover = .13;
+  let bottom = margin;
+  for (const card of cards) {
     const rand = mulberry32(hashStr(card.dataset.id));
-    const col = heights.indexOf(Math.min(...heights));
-    const gap = cell - width;
-    let offset = gap * rand();
-    const pairedCol = col % 2 === 0 ? col + 1 : col - 1;
-    const tier = columnCounts[col]++;
-    // Bring alternating pairs together across the paper edges.
-    const tuckEdges = pairedCol < cols && (tier + Math.floor(col / 2)) % 2 === 0;
-    const tuck = Math.min(5, width * .045);
-    if (tuckEdges) offset = col % 2 === 0 ? gap + tuck : -tuck;
-    const left = margin + col * cell + offset;
-    const top = heights[col] + rand() * width * .19;
-    card.style.left = left + 'px';
-    card.style.top = top + 'px';
-    card.style.transform = 'rotate(' + ((rand() - .5) * 8) + 'deg)';
-    heights[col] = top + card.offsetHeight + 9;
-  });
-  mat.style.height = cards.length ? Math.ceil(Math.max(...heights) + margin) + 'px' : '';
+    const angle = (rand() - .5) * 9;
+    const radians = Math.abs(angle) * Math.PI / 180;
+    const height = card.offsetHeight;
+    // Account for the corners sticking out after rotation.
+    const boxW = width * Math.cos(radians) + height * Math.sin(radians);
+    const boxH = height * Math.cos(radians) + width * Math.sin(radians);
+    const roomX = Math.max(0, wallWidth - 2 * margin - boxW);
+    const topLimit = Math.max(margin, bottom - 2 * boxH);
+    let best = null;
+    let bestScore = Infinity;
+    for (let attempt = 0; attempt < 110; attempt++) {
+      const x = margin + rand() * roomX;
+      // The final candidate always fits below the existing prints.
+      const y = attempt === 109 ? bottom + 3 : topLimit + rand() * (bottom + boxH * .35 - topLimit);
+      let covered = 0;
+      for (const other of placed) {
+        const dx = Math.max(0, Math.min(x + boxW, other.right) - Math.max(x, other.x));
+        const dy = Math.max(0, Math.min(y + boxH, other.bottom) - Math.max(y, other.y));
+        const overlap = dx * dy;
+        if (overlap + other.covered > other.budget) { covered = Infinity; break; }
+        covered += overlap;
+      }
+      if (covered > maxCover * width * height) continue;
+      const score = y + rand() * boxH * .70;
+      if (score < bestScore) { bestScore = score; best = {x, y, covered}; }
+    }
+    const {x, y, covered} = best;
+    const right = x + boxW;
+    const lowerEdge = y + boxH;
+    for (const other of placed) {
+      other.covered += Math.max(0, Math.min(right, other.right) - Math.max(x, other.x)) *
+        Math.max(0, Math.min(lowerEdge, other.bottom) - Math.max(y, other.y));
+    }
+    placed.push({x, y, right, bottom: lowerEdge, covered, budget: maxCover * width * height});
+    bottom = Math.max(bottom, lowerEdge);
+    card.style.left = (x + (boxW - width) / 2) + 'px';
+    card.style.top = (y + (boxH - height) / 2) + 'px';
+    card.style.transform = 'rotate(' + angle + 'deg)';
+  }
+  mat.style.height = cards.length ? Math.ceil(bottom + margin) + 'px' : '';
 }
 
 const viewer = document.getElementById('photo-viewer');
