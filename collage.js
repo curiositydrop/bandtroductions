@@ -152,10 +152,19 @@ function placePolaroids() {
   const cell = available / cols;
   wallEl.style.setProperty('--polaroid-width', width + 'px');
   const heights = Array.from({length: cols}, (_, i) => margin + (i % 3) * width * .12);
+  const columnCounts = Array(cols).fill(0);
   cards.forEach(card => {
     const rand = mulberry32(hashStr(card.dataset.id));
     const col = heights.indexOf(Math.min(...heights));
-    const left = margin + col * cell + (cell - width) * rand();
+    const gap = cell - width;
+    let offset = gap * rand();
+    const pairedCol = col % 2 === 0 ? col + 1 : col - 1;
+    const tier = columnCounts[col]++;
+    // Bring alternating pairs together across the paper edges.
+    const tuckEdges = pairedCol < cols && (tier + Math.floor(col / 2)) % 2 === 0;
+    const tuck = Math.min(5, width * .045);
+    if (tuckEdges) offset = col % 2 === 0 ? gap + tuck : -tuck;
+    const left = margin + col * cell + offset;
     const top = heights[col] + rand() * width * .19;
     card.style.left = left + 'px';
     card.style.top = top + 'px';
