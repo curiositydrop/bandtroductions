@@ -56,6 +56,7 @@ body.collage-page{
   line-height:1.55;
   font-size:clamp(14px,2.2vw,17px);
 }
+.collage-hero .collage-hint{margin-top:8px;font-size:14px;color:#d7ecea}
 .collage-badge{
   display:inline-block;
   margin-bottom:10px;
@@ -145,10 +146,12 @@ body.collage-page{
   padding:6px 6px 8px;
   box-shadow:0 10px 24px rgba(0,0,0,.55),0 1px 0 rgba(255,255,255,.35) inset;
   transition:transform .25s ease, box-shadow .25s ease, opacity .35s ease;
-  cursor:default;
+  cursor:pointer;
   z-index:1;
   transform-origin:center center;
 }
+.polaroid .open-photo{position:absolute;inset:0;border:0;background:transparent;cursor:pointer;width:100%;height:100%;padding:0}
+.polaroid .open-photo:focus-visible{outline:3px solid var(--collage-teal)}
 .polaroid:hover{
   z-index:5;
   box-shadow:0 16px 34px rgba(0,0,0,.7);
@@ -342,6 +345,28 @@ body.collage-page{
   accent-color:var(--collage-teal);
 }
 .collage-consent .collage-btn{width:100%;margin-top:4px}
+#photo-viewer{
+  box-sizing:border-box;width:75vw;max-height:75vh;max-height:75dvh;
+  margin:auto;padding:12px;border:1px solid #786851;border-radius:6px;
+  color:#eee;background:#151615;overflow:auto;
+}
+#photo-viewer::backdrop{background:rgba(0,0,0,.82)}
+#photo-viewer form{margin:0;text-align:right}
+#photo-viewer button{background:#232726;color:#fff;border:1px solid #687674;border-radius:4px;min-height:44px;padding:0 12px;cursor:pointer}
+#photo-viewer .viewer-print{
+  box-sizing:border-box;width:fit-content;max-width:100%;margin:8px auto;
+  background:#f4f1ea;padding:clamp(8px,2vw,14px);
+  box-shadow:0 4px 12px rgba(0,0,0,.45);
+}
+#photo-viewer img{
+  display:block;margin:0 auto;max-width:100%;width:auto;height:auto;
+  max-height:calc(75vh - 160px);max-height:calc(75dvh - 160px);object-fit:contain;
+}
+#viewer-caption{
+  white-space:pre-line;overflow-wrap:anywhere;text-align:center;color:#2a2a2a;
+  font:700 1rem/1.35 Georgia,"Times New Roman",serif;padding:12px 4px 6px;
+}
+#photo-viewer button:not([hidden]) + button:not([hidden]){margin-left:4px}
 </style>
 <script src="bt-analytics.js?v=4"></script>
 <meta property="og:image:width" content="1200">
@@ -358,6 +383,7 @@ body.collage-page{
     <div class="collage-badge">Live Scene Wall</div>
     <h1>Caught in the <span>Crowd</span></h1>
     <p>Drop your pit / balcony / merch-line photos onto the wall. They land live as Polaroids. You’re part of the scene forever.</p>
+    <p class="collage-hint">Tap a photo to enlarge it and read its caption.</p>
   </header>
 
   <div class="frame-stage">
@@ -411,7 +437,7 @@ body.collage-page{
   </div>
 
   <div class="admin-strip" id="collage-admin">
-    Admin: click a Polaroid — a live upload or a starter seed — then hit Remove. Seed removals stay off the wall for everyone.
+    Open a Polaroid and choose Manage photo to see admin controls. Seed removals stay off the wall for everyone.
     <span id="collage-admin-selected"></span>
   </div>
 
@@ -420,10 +446,20 @@ body.collage-page{
     Want it forever? Save the collage to your phone and check back later to see how the wall grew.
   </p>
 </main>
+<dialog id="photo-viewer" aria-label="Concert photo">
+  <form method="dialog"><button autofocus aria-label="Close photo">✕</button></form>
+  <figure class="viewer-print">
+    <img id="viewer-image" alt="">
+    <figcaption id="viewer-caption"></figcaption>
+  </figure>
+  <button type="button" id="viewer-edit" hidden>Edit label</button>
+  <button type="button" id="viewer-manage" hidden>Manage photo</button>
+</dialog>
 <div id="global-footer"></div>
 
 <script src="global-header-v2.js?v=20261129-footer"></script>
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" crossorigin="anonymous"></script>
-<script type="module" src="collage.js?v=20261108-freeform"></script>
+<script type="module" src="collage.js?v=20261207-viewer"></script>
 </body>
 </html>
+

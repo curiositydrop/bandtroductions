@@ -88,8 +88,6 @@ const labelsPanel = document.getElementById('collage-labels');
 const labelUser = document.getElementById('collage-label-user');
 const labelPlace = document.getElementById('collage-label-place');
 const labelCustom = document.getElementById('collage-label-custom');
-let layoutSeed = hashStr('bandtroductions-collage-v1');
-
 function hashStr(s) {
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) {
@@ -138,89 +136,107 @@ function canEdit(item) {
   return !isSeedId(item.id) && !!currentUser &&
     (isAdmin || item.ownerId === currentUser.uid);
 }
-// Grid-based placement reserves a separate cell for each Polaroid. The card
-// scales to its cell, including the full three-line caption and rotation,
-// preventing the heavy overlaps from the old jittered positions.
-// Scattered, reproducible placement. No straight rows: each card is jittered
-// independently, and an overlap-area guard keeps cards from hiding each other.
-// Seeded free-form scatter: no grid or row anchors. We reject positions
-// that obscure more than 15% of another card, including its caption.
-function layoutPositions(count, wallW, wallH) {
-  const margin = 18;
-  const usableW = Math.max(1, wallW - margin * 2);
-  const usableH = Math.max(1, wallH - margin * 2);
-  const rand = mulberry32(layoutSeed + count * 97);
-  const maxOverlap = .15;
-  // Scale down only when necessary to fit all photos with the overlap cap.
-  const initialWidth = Math.min(150, usableW / Math.max(1, Math.sqrt(count * usableW / usableH) * .90),
-    Math.sqrt(usableW * usableH / (count * 1.35 * .83)));
-  let best = [];
-  let finalWidth = initialWidth;
-  for (let scale = 1; scale >= .48; scale -= .035) {
-    const width = Math.max(1, initialWidth * scale);
-    const height = width * 1.35 + 20;
-    const maxX = wallW - margin - width;
-    const maxY = wallH - margin - height;
-    if (maxX < margin || maxY < margin) continue;
-    const placed = [];
-    for (let i = 0; i < count; i++) {
-      let selected = null;
-      // Candidate positions are fully random, not derived from rows.
-      for (let attempt = 0; attempt < 1200; attempt++) {
-        const x = margin + rand() * (maxX - margin);
-        const y = margin + rand() * (maxY - margin);
-        let maxArea = 0;
-        let totalArea = 0;
-        let nearest = Infinity;
-        for (const other of placed) {
-          const dx = Math.max(0, Math.min(x + width, other.left + width) - Math.max(x, other.left));
-          const dy = Math.max(0, Math.min(y + height, other.top + height) - Math.max(y, other.top));
-          const area = dx * dy / (width * height);
-          maxArea = Math.max(maxArea, area);
-          totalArea += area;
-          nearest = Math.min(nearest, Math.hypot((x - other.left) / width, (y - other.top) / height));
-        }
-        if (maxArea > maxOverlap || totalArea > maxOverlap) continue;
-        // Prefer a natural amount of overlap, without piling on captions.
-        const score = (placed.length ? Math.min(nearest, 2) * .10 : 0)
-          - Math.abs(totalArea - .055) * .8 + rand() * .10;
-        if (!selected || score > selected.score) selected = { left: x, top: y, score };
-        if (attempt > 140 && selected && selected.score > .19) break;
-      }
-      if (!selected) break;
-      placed.push({ left: selected.left, top: selected.top, rot: (rand() - .5) * 8 });
-    }
-    if (placed.length > best.length) { best = placed; finalWidth = width; }
-    if (placed.length === count) return { width, positions: placed };
-  }
-  // Extremely dense walls: use a smaller free-form scatter rather than
-  // dropping photos; deterministic fallback ensures all cards are visible.
-  const width = Math.min(finalWidth, usableW / Math.ceil(Math.sqrt(count * usableW / usableH)));
-  const height = width * 1.35 + 20;
-  const cols = Math.max(1, Math.floor(usableW / width));
-  const rows = Math.ceil(count / cols);
-  const dx = cols > 1 ? (usableW - width) / (cols - 1) : 0;
-  const dy = rows > 1 ? (usableH - height) / (rows - 1) : 0;
-  return { width, positions: Array.from({ length: count }, (_, i) => ({
-    left: margin + (i % cols) * dx,
-    top: margin + Math.floor(i / cols) * dy,
-    rot: (rand() - .5) * 6
-  })) };
-}
+// Scatter prints across the full width, keeping positions repeatable for a given wall.
 function placePolaroids() {
+  const mat = wallEl.parentElement;
+  const wallWidth = wallEl.clientWidth;
+  if (!wallWidth) return;
   const cards = [...wallEl.querySelectorAll('.polaroid')];
-  if (!cards.length) return;
-  const wallW = wallEl.clientWidth, wallH = wallEl.clientHeight;
-  if (wallW < 8 || wallH < 8) return;
-  const layout = layoutPositions(cards.length, wallW, wallH);
-  wallEl.style.setProperty('--polaroid-width', layout.width.toFixed(2) + 'px');
-  cards.forEach((el, idx) => {
-    const pos = layout.positions[idx];
-    el.style.left = pos.left.toFixed(2) + 'px';
-    el.style.top = pos.top.toFixed(2) + 'px';
-    el.style.transform = 'rotate(' + pos.rot.toFixed(2) + 'deg)';
-  });
+  const margin = 12;
+  const width = window.innerWidth < 820
+    ? Math.min(wallWidth * .192, wallWidth * .14 + 15)
+    : Math.min(184, wallWidth * .152);
+  wallEl.style.setProperty('--polaroid-width', width + 'px');
+  const placed = [];
+  const maxCover = .13;
+  let bottom = margin;
+  for (const card of cards) {
+    const rand = mulberry32(hashStr(card.dataset.id));
+    const angle = (rand() - .5) * 9;
+    const radians = Math.abs(angle) * Math.PI / 180;
+    const height = card.offsetHeight;
+    // Account for the corners sticking out after rotation.
+    const boxW = width * Math.cos(radians) + height * Math.sin(radians);
+    const boxH = height * Math.cos(radians) + width * Math.sin(radians);
+    const roomX = Math.max(0, wallWidth - 2 * margin - boxW);
+    const topLimit = Math.max(margin, bottom - 2 * boxH);
+    let best = null;
+    let bestScore = Infinity;
+    for (let attempt = 0; attempt < 110; attempt++) {
+      const x = margin + rand() * roomX;
+      // The final candidate always fits below the existing prints.
+      const y = attempt === 109 ? bottom + 3 : topLimit + rand() * (bottom + boxH * .35 - topLimit);
+      let covered = 0;
+      for (const other of placed) {
+        const dx = Math.max(0, Math.min(x + boxW, other.right) - Math.max(x, other.x));
+        const dy = Math.max(0, Math.min(y + boxH, other.bottom) - Math.max(y, other.y));
+        const overlap = dx * dy;
+        if (overlap + other.covered > other.budget) { covered = Infinity; break; }
+        covered += overlap;
+      }
+      if (covered > maxCover * width * height) continue;
+      const score = y + rand() * boxH * .70;
+      if (score < bestScore) { bestScore = score; best = {x, y, covered}; }
+    }
+    const {x, y, covered} = best;
+    const right = x + boxW;
+    const lowerEdge = y + boxH;
+    for (const other of placed) {
+      other.covered += Math.max(0, Math.min(right, other.right) - Math.max(x, other.x)) *
+        Math.max(0, Math.min(lowerEdge, other.bottom) - Math.max(y, other.y));
+    }
+    placed.push({x, y, right, bottom: lowerEdge, covered, budget: maxCover * width * height});
+    bottom = Math.max(bottom, lowerEdge);
+    card.style.left = (x + (boxW - width) / 2) + 'px';
+    card.style.top = (y + (boxH - height) / 2) + 'px';
+    card.style.transform = 'rotate(' + angle + 'deg)';
+  }
+  mat.style.height = cards.length ? Math.ceil(bottom + margin) + 'px' : '';
 }
+
+const viewer = document.getElementById('photo-viewer');
+const viewerImage = document.getElementById('viewer-image');
+const editPhoto = document.getElementById('viewer-edit');
+const managePhoto = document.getElementById('viewer-manage');
+let viewingId = null;
+
+function showPhoto(item) {
+  viewingId = item.id;
+  viewerImage.src = item.url;
+  viewerImage.alt = captionFor(item);
+  document.getElementById('viewer-caption').textContent =
+    [captionFor(item), item.venueLocation, item.customCaption].filter(Boolean).join('\n');
+  editPhoto.hidden = !canEdit(item);
+  managePhoto.hidden = !isAdmin;
+  if (!viewer.open) viewer.showModal();
+}
+viewer.addEventListener('click', event => {
+  if (event.target !== viewer) return;
+  const rect = viewer.getBoundingClientRect();
+  if (event.clientX < rect.left || event.clientX > rect.right ||
+      event.clientY < rect.top || event.clientY > rect.bottom) viewer.close();
+});
+viewer.addEventListener('close', () => {
+  const card = [...wallEl.children].find(el => el.dataset.id === viewingId);
+  if (document.activeElement === document.body) card?.querySelector('button')?.focus({preventScroll:true});
+  viewingId = null;
+});
+editPhoto.addEventListener('click', () => {
+  const item = items.find(item => item.id === viewingId);
+  viewer.close();
+  if (item && canEdit(item)) {
+    openLabels(null, item);
+    labelPlace.focus({preventScroll:true});
+  }
+});
+managePhoto.addEventListener('click', () => {
+  const item = items.find(item => item.id === viewingId);
+  viewer.close();
+  if (item && isAdmin) {
+    selectForAdmin(item);
+    adminSelected.querySelector('button')?.focus();
+  }
+});
 function openLabels(file = null, item = null) {
   pendingFile = file;
   editingItem = item;
@@ -286,21 +302,19 @@ function renderWall(highlightId) {
       [item.venueLocation || '', 'place'],
       [item.customCaption || '', 'custom']
     ]) {
+      if (!value) continue;
       const line = document.createElement('span');
       line.className = 'cap-line ' + kind;
-      line.textContent = value || '\u00a0';
+      line.textContent = value;
       line.title = value;
       cap.appendChild(line);
     }
-    el.append(img, cap);
-    if (isAdmin) {
-      el.style.cursor = 'pointer';
-      el.addEventListener('click', () => selectForAdmin(item));
-    } else if (canEdit(item)) {
-      el.style.cursor = 'pointer';
-      el.title = 'Tap to edit your Polaroid label';
-      el.addEventListener('click', () => openLabels(null, item));
-    }
+    const open = document.createElement('button');
+    open.type = 'button';
+    open.className = 'open-photo';
+    open.setAttribute('aria-label', 'View photo by ' + captionFor(item));
+    open.addEventListener('click', () => showPhoto(item));
+    el.append(img, cap, open);
     wallEl.appendChild(el);
   });
   placePolaroids();
@@ -353,6 +367,11 @@ function publishWall(highlight) {
     adminSelected.textContent = '';
   }
   renderWall(highlight || null);
+  if (viewer.open) {
+    const item = items.slice(0, MAX_WALL).find(item => item.id === viewingId);
+    if (item) showPhoto(item);
+    else viewer.close();
+  }
 }
 function applyHiddenSeedIds(raw) {
   const next = new Set();
@@ -635,6 +654,11 @@ async function saveCollage() {
   saveBtn.disabled = true;
   setStatus('Rendering collage…');
   try {
+    // Off-screen cards may still be waiting for the browser's lazy loader.
+    await Promise.all([...wallEl.querySelectorAll('img')].map(img => {
+      img.loading = 'eager';
+      return img.decode().catch(() => {});
+    }));
     const canvas = await html2canvas(target, {
       backgroundColor: '#120e0a',
       scale: Math.min(2, window.devicePixelRatio || 1.5),
@@ -720,3 +744,4 @@ onAuthStateChanged(auth, (user) => {
   syncAuth(user);
   publishWall(null);
 });
+
