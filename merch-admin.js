@@ -3,6 +3,7 @@ import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.16.0/f
 import { collection, deleteField, doc, getDocs, onSnapshot, query, serverTimestamp, updateDoc, where, writeBatch } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js';
 import { isAdminAccount } from './admin-access.js';
 import { compAccess } from './botw-comp-access.mjs?v=1';
+import { currentOffer } from './bt-offer.js';
 
 const container = document.getElementById('cr-merch-body');
 let stopStores = null;
@@ -30,7 +31,7 @@ function billingLabel(store) {
   if (store.subscriptionStatus === 'comped' || store.launchPartner === true || store.billingPlan === 'launch-partner') return 'Billing exempt';
   return ({
     active: 'Billing active',
-    trialing: '60-day trial verified',
+    trialing: 'Free trial verified',
     checkout_complete: 'Checkout verified',
     past_due: 'Payment failed',
     paused: 'Billing paused',
@@ -246,9 +247,19 @@ function render(stores) {
     const details = document.createElement('span');
     const introMonths = store.introMonths ?? 2;
     const renewalPrice = store.renewalPrice ?? store.subscriptionPrice ?? 15;
+    const launchPromo = `$${renewalPrice} first month, months 2 & 3 free, then $${renewalPrice}/month`;
+    const monthly = `$${renewalPrice}/month`;
     const plan = store.subscriptionStatus === 'comped'
       ? 'No monthly charge'
-      : `First ${introMonths} months free, then $${renewalPrice}/month`;
+      : store.botwCompExpiresOn
+        ? `First ${introMonths} months free, then $${renewalPrice}/month`
+        : store.stripePaymentLinkId === 'plink_1UGi7t4BH0pxOV2wDZn0OTDP'
+          ? launchPromo
+          : store.stripePaymentLinkId
+            ? monthly
+            : currentOffer().promo
+              ? launchPromo
+              : monthly;
     details.textContent = `${statusLabel(store)} · ${billingLabel(store)} · ${plan} · Profile: ${store.profileId || store.id}`;
     const contact = document.createElement('span');
     contact.style.display = 'block';
