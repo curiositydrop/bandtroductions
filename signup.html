@@ -292,7 +292,7 @@
     import { auth, db } from './firebase-dev.js';
     import { isUpgradeReturn, safeSameOriginReturn } from './safe-return.js';
     import { currentOffer } from './bt-offer.js';
-    import { sendAdminApprovalEmail } from './admin-approval-email.js?v=5';
+    import { startSignupEmail } from './signup-admin-email.js?v=1';
     import { createWelcomePost } from './welcome-profile-post.js?v=2';
     import { notifySiteAdmins, signupNoticeMessage } from './admin-notify.js?v=2';
     import { createUserWithEmailAndPassword, sendEmailVerification, updateProfile } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js';
@@ -342,6 +342,7 @@
     const loginLink = document.getElementById('login-link');
     const changeLoginButton = document.getElementById('change-login-button');
     let createdUser = null;
+    let signupEmail = null;
 
     if ([...signupLogin.keys()].length) loginLink.href = `login.html?${signupLogin.toString()}`;
 
@@ -422,17 +423,19 @@
       return (type === 'band' || type === 'musician') && websiteUpgradeInterest.checked;
     }
 
-    function notifyAdminOfSignup(payload) {
-      // FormSubmit can hang (including HTTP 522). Account creation must not wait on it beyond a short cap.
-      const started = Date.now();
-      const promise = sendAdminApprovalEmail(payload).catch(error => {
-        console.warn('Admin approval email did not block signup:', error);
-        return false;
+    function notifyAdminOfSignup(payload, uid) {
+      // FormSubmit can hang (including HTTP 522) or answer 200 with success:false. startSignupEmail
+      // reads the real answer, retries once on a clear failure, and never aborts a slow request.
+      // The outcome is saved on the member's own users/{uid} doc (adminSignupEmail) so a missed
+      // email is visible instead of silent. Signup itself never fails because of this.
+      return startSignupEmail(payload, {
+        record: entry => updateDoc(doc(db, 'users', uid), {
+          adminSignupEmail: { ...entry, at: new Date(entry.at).toISOString() }
+        })
       });
-      return { promise, started };
     }
 
-    async function waitForAdminSignupEmail(adminEmail, timeoutMs = 3000) {
+    async function waitForAdminSignupEmail(adminEmail, timeoutMs = 10000) {
       if (!adminEmail?.promise) return;
       const remaining = Math.max(0, timeoutMs - (Date.now() - adminEmail.started));
       if (!remaining) return;
@@ -562,6 +565,15 @@
         });
         finishWelcomeLocalState();
         await trackSignup('email_claim', accountType);
+        // Start the admin email first so it has the whole rest of the signup to finish.
+        const adminEmail = notifyAdminOfSignup({
+          kind: 'signup',
+          name: displayName,
+          accountType,
+          submittedBy: emailInput.value.trim(),
+          details: `New ${accountType} account created from an existing-profile claim. User ID: ${credential.user.uid}`,
+          ...heardAboutFields('claim')
+        }, credential.user.uid);
         const notice = await notifySiteAdmins({
           type: 'new_account',
           subjectId: credential.user.uid,
@@ -571,14 +583,6 @@
           message: signupNoticeMessage({ accountType, displayName, claim: true })
         });
         await sendEmailVerification(credential.user).catch(error => console.warn('Verification email could not be sent:', error));
-        const adminEmail = notifyAdminOfSignup({
-          kind: 'signup',
-          name: displayName,
-          accountType,
-          submittedBy: emailInput.value.trim(),
-          details: `New ${accountType} account created from an existing-profile claim. User ID: ${credential.user.uid}`,
-          ...heardAboutFields('claim')
-        });
         await waitForAdminSignupEmail(adminEmail);
         if (!notice.ok) {
           credentialsMessage.textContent = `Your account is ready. ${notice.message} The admin email was only attempted and is not confirmed.`;
@@ -702,6 +706,18 @@
           updatedAt: serverTimestamp(),
           ...heardAboutFields()
         });
+        // Start the admin email as soon as the profile is saved (not after the slower steps below)
+        // so it has the most time to finish before the page moves on. Only once per account.
+        if (!signupEmail) {
+          signupEmail = notifyAdminOfSignup({
+            kind: 'signup',
+            name: displayName,
+            accountType,
+            submittedBy: email,
+            details: `New ${accountType || 'member'} account and profile created and now live (auto-approved). User ID: ${createdUser.uid}`,
+            ...heardAboutFields()
+          }, createdUser.uid);
+        }
         await trackSignup('email', accountType);
         await updateProfile(createdUser, { displayName }).catch(error => console.warn('Firebase display name update failed:', error));
         await sendEmailVerification(createdUser).catch(error => console.warn('Verification email could not be sent:', error));
@@ -714,16 +730,6 @@
           message: signupNoticeMessage({ accountType, displayName, location: locationValue() })
         });
 
-        const adminEmail = notifyAdminOfSignup({
-          kind: 'signup',
-          name: displayName,
-          accountType,
-          submittedBy: email,
-          details: `New ${accountType || 'member'} account and profile created and now live (auto-approved). User ID: ${createdUser.uid}`,
-          ...heardAboutFields()
-        });
-
-
         await createWelcomePost({ profileId: createdUser.uid, displayName, accountType });
         const upgradeSelected = artistUpgradeSelected();
         const artistAccount = accountType === 'band' || accountType === 'musician';
@@ -734,7 +740,7 @@
             : upgradeIntent
               ? 'plans.html?upgrade=1'
               : `profile.html?id=${encodeURIComponent(createdUser.uid)}&fresh=${Date.now()}`;
-        await waitForAdminSignupEmail(adminEmail);
+        await waitForAdminSignupEmail(signupEmail);
         if (!notice.ok) {
           signupMessage.textContent = `Your free account is ready. ${notice.message} The admin email was only attempted and is not confirmed.`;
           const cont = document.getElementById('signup-notice-continue');
