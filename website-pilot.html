@@ -99,7 +99,9 @@ body[data-view=photos] #main>#photos:not([hidden]),
 body[data-view=shows] #main>#shows:not([hidden]),
 body[data-view=merch] #main>#merch:not([hidden]),
 body[data-view=booking] #main>#booking:not([hidden]),
-body[data-view=contact] #main>#contact{display:block!important}
+body[data-view=contact] #main>#contact,
+body[data-view=home] #main>#fan-list:not([hidden]),
+body[data-view=contact] #main>#fan-list:not([hidden]){display:block!important}
 body[data-view=home] #main>#home{display:flex!important}
 body:not([data-view=home]).music-playing #main>#band-player{display:block!important;position:fixed;bottom:0;left:0;right:0;z-index:25;background:var(--site-background,#0b100f);padding:10px 18px;border-top:1px solid var(--site-accent,#c3ec77)}
 body:not([data-view=home]).music-playing #band-player .eyebrow,
@@ -128,6 +130,15 @@ body:not([data-view=home]).music-playing{padding-bottom:130px}
  @media(max-width:650px){.booking-grid{grid-template-columns:1fr}}
  .booking-availability{margin:20px 0}.booking-date-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}.booking-date{min-height:42px;border:1px solid #687568;border-radius:8px;background:#101713;color:inherit;padding:6px;font:inherit}.booking-date.is-selected{background:var(--site-accent,#c3ec77);color:#081008;border-color:var(--site-accent,#c3ec77);font-weight:800}.booking-date:disabled{opacity:.35;text-decoration:line-through}
  #booking-calendar .ws-day:not(.has-shows){border:2px solid #63d471;background:#173d22;color:#eaffea;cursor:pointer}#booking-calendar .ws-day:not(.has-shows).is-selected{background:var(--site-accent,#c3ec77);border-color:#eaffea;color:#081008;box-shadow:0 0 0 3px #c3ec7780;font-weight:900}
+ #main.website-pages .fan-list-card{max-width:640px;margin:0 auto;padding:28px;border:1px solid color-mix(in srgb,var(--site-accent,#c3ec77) 35%,transparent);border-radius:18px;background:linear-gradient(145deg,color-mix(in srgb,var(--site-accent,#c3ec77) 12%,transparent),#ffffff05)}
+ .fan-list-form label{display:flex;flex-direction:column;gap:6px;font-weight:700;margin:0 0 14px}
+ .fan-list-form input{width:100%;font:inherit;color:inherit;background:#0b100f;border:1px solid color-mix(in srgb,var(--site-accent,#c3ec77) 45%,#687568);border-radius:8px;padding:12px}
+ .fan-list-optional{font-weight:500;color:var(--muted)}
+ .fan-list-hp{position:absolute!important;left:-10000px!important;width:1px!important;height:1px!important;overflow:hidden!important}
+ #fan-list-status{min-height:1.5em;margin:12px 0 0;font-weight:750}
+ #fan-list-status.is-ok{color:var(--site-accent,#c3ec77)}
+ #fan-list-status.is-error{color:#ffb4b4}
+ #fan-list .button{margin-top:4px}
 </style><style>
 .home-landing-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:18px;margin-top:58px;max-width:980px}.home-card{padding:26px;border:1px solid color-mix(in srgb,var(--site-accent,#c3ec77) 28%,transparent);border-radius:16px;background:linear-gradient(145deg,#0c1712e8,#0c1210c9);box-shadow:0 16px 40px #0005;backdrop-filter:blur(8px)}.home-card h2{font-size:clamp(27px,3.2vw,42px);line-height:1.05;letter-spacing:-.04em;margin:0 0 12px}.home-card p:not(.eyebrow){color:#d4ded5;margin:0 0 18px;line-height:1.55}.home-card-story{grid-row:span 2}.home-card-story #home-bio{font-size:20px;white-space:pre-wrap}.home-card-live{grid-column:2}.home-link{display:inline-block;color:var(--site-accent,#c3ec77);font-weight:800;font-size:13px;text-transform:uppercase;letter-spacing:.08em}.home-card-video iframe{width:100%;aspect-ratio:16/9;border:1px solid var(--line);border-radius:10px;background:#000;margin:2px 0 14px}.home-card .actions{margin-top:20px}.home-card .button{min-height:42px;padding:10px 15px}.home-card-video .eyebrow{margin-bottom:14px}
 @media(max-width:760px){.home-landing-grid{grid-template-columns:1fr;margin-top:42px}.home-card-story,.home-card-live{grid-row:auto;grid-column:auto}.home-card{padding:22px}.home-card-story #home-bio{font-size:18px}}
@@ -267,6 +278,7 @@ a.platform-return:focus-visible{outline:3px solid #06201e;outline-offset:-5px}
 <section class="section" id="merch" hidden><div class="wrap"><div class="site-merch-head"><p class="eyebrow">Wear your support</p><h2>Official Artist Merchandise.</h2><p class="muted">Shop directly from the band. Products, prices and availability are synced with the BANDtroductions Merch Hub.</p></div><div id="site-merch-grid" class="site-merch-grid"></div></div></section>
 <section class="section" id="booking" hidden><div class="wrap"><p class="eyebrow">Work with the band</p><h2>Booking.</h2><p class="muted">Booking requests are reviewed by the band before anything is added to the public calendar.</p><p class="muted epk-link-line"><a id="booking-epk-link" href="epk.html">Press / EPK</a> — photos, bio, music, and stage plot for venues and radio.</p><div class="ws-booking-card"><div id="booking-rate-summary" class="booking-rate-summary"></div><p class="muted">Choose an available date, then send the venue and event details. A request is not a confirmed booking.</p><form id="booking-form" class="booking-form"><div class="booking-grid"><label>Venue<input name="venue" required maxlength="140"></label><label>Contact name<input name="contactName" required maxlength="100"></label><label>Email<input name="email" type="email" required maxlength="200"></label><label>Phone<input name="phone" required maxlength="50"></label><label>Start date<input name="startDate" type="date" required></label><label>End date<input name="endDate" type="date"></label><label>Show time<input name="time" type="time" required></label><label>Load-in time<input name="loadIn" type="time" required></label><label>Location<input name="location" required maxlength="140"></label><label>Age policy<select name="age" required><option value="">Choose…</option><option>All ages</option><option>21+</option></select></label><label>Expected attendance<input name="capacity" type="number" min="1" max="100000" required></label></div><label>Event details<textarea name="details" maxlength="1500"></textarea></label><label class="booking-check"><input name="termsAccepted" type="checkbox" required> I understand this is a booking request and the band must approve it.</label><button class="button" type="submit" id="booking-submit">Submit for booking review</button><p id="booking-status" role="status" aria-live="polite"></p></form></div></div></section>
 <section class="section" id="contact"><div class="wrap contact-grid"><div><p class="eyebrow">Keep in touch</p><h2>Let's connect.</h2><p class="muted">Booking inquiries and more.</p></div><div><div class="actions" id="contact-links"></div><div class="actions"><button id="share" class="button secondary" type="button">Share this website ↗</button></div><p id="share-status" role="status"></p><input id="share-fallback" readonly aria-label="Website link to copy" hidden></div></div></section>
+<section class="section" id="fan-list"><div class="wrap"><div class="fan-list-card"><p class="eyebrow">Stay in the loop</p><h2 id="fan-list-title">Join Our Mailing List</h2><p class="muted" id="fan-list-blurb-copy">Get show announcements and news from the band. No spam.</p><form id="fan-list-form" class="fan-list-form" novalidate><label>Email<input name="email" type="email" required maxlength="254" autocomplete="email" inputmode="email"></label><label><span>Name <span class="fan-list-optional">(optional)</span></span><input name="name" type="text" maxlength="80" autocomplete="name"></label><label class="fan-list-hp" aria-hidden="true">Company<input name="company" type="text" tabindex="-1" autocomplete="off"></label><button class="button" type="submit" id="fan-list-submit">Join the list</button><p id="fan-list-status" role="status" aria-live="polite"></p></form></div></div></section>
 </main>
 <footer><div class="wrap footer-inner"><span id="footer-name">Venomous Thorns</span><span><a id="footer-epk" href="epk.html">Press / EPK</a></span><span><a href="index.html">Explore BANDtroductions ↗</a></span></div></footer>
 <noscript><p class="status">Enable JavaScript to load this band's profile content.</p></noscript>
@@ -304,7 +316,7 @@ a.platform-return:focus-visible{outline:3px solid #06201e;outline-offset:-5px}
 })();
 </script>
 <script type="module">
-import { websiteProfile, applyWebsiteStyle, initWebsiteEditor, DEFAULT_TAGLINE } from './website-review-editor.js?v=14';
+import { websiteProfile, applyWebsiteStyle, initWebsiteEditor, DEFAULT_TAGLINE, validFanEmail, validFanName } from './website-review-editor.js?v=15';
 import { createVipBadge } from './vip-badge.js?v=20261211f';
 import { loadWebsiteProfile } from './website-profile-loader.js?v=2';
 import { initialMembers } from './website-review-members.js?v=2';
@@ -367,15 +379,55 @@ function renderProfile(raw,settings=raw.websiteSettings){
  el('status').hidden=true;el('main').hidden=false;applyWebsiteStyle(activeSettings,activeProfile);renderBookingSummary(activeSettings.booking);
  applyWebsiteSeo({profileId:PROFILE_ID,profile:raw,view:p});
 }
+function fanStorage(key,value){try{if(value===undefined)return localStorage.getItem(key);localStorage.setItem(key,value);}catch{return null;}}
+function fanSeen(profileId,email){try{return JSON.parse(fanStorage('bt-fan-seen:'+profileId)||'[]').includes(email);}catch{return false;}}
+function fanRemember(profileId,email){fanStorage('bt-fan-rate:'+profileId,String(Date.now()));try{const seen=JSON.parse(fanStorage('bt-fan-seen:'+profileId)||'[]');if(!seen.includes(email))seen.push(email);fanStorage('bt-fan-seen:'+profileId,JSON.stringify(seen.slice(-30)));}catch{}}
+function fanRateLimited(profileId){const last=Number(fanStorage('bt-fan-rate:'+profileId)||0);return Number.isFinite(last)&&Date.now()-last<15000;}
+async function createFanSubscriber({app,profileId,email,name}){
+ const projectId=app?.options?.projectId,apiKey=app?.options?.apiKey,safeId=String(profileId||'');
+ if(!projectId||!apiKey||!safeId||safeId.length>200||/[\/\\]/.test(safeId)||safeId==='.'||safeId==='..')return 'error';
+ let emulator=false;try{emulator=(location.hostname==='localhost'||location.hostname==='127.0.0.1')&&sessionStorage.getItem('bt-emulator')==='1';}catch{}
+ const url=emulator?`http://127.0.0.1:8080/v1/projects/${projectId}/databases/(default)/documents:commit`:`https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents:commit?key=${encodeURIComponent(apiKey)}`;
+ const fields={email:{stringValue:email},source:{stringValue:'vip-site'}};if(name)fields.name={stringValue:name};
+ const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({writes:[{update:{name:`projects/${projectId}/databases/(default)/documents/profiles/${safeId}/fanSubscribers/${email}`,fields},updateTransforms:[{fieldPath:'createdAt',setToServerValue:'REQUEST_TIME'}],currentDocument:{exists:false}}]})});
+ if(response.ok)return 'created';
+ let code='';try{code=(await response.json()).error?.status||'';}catch{}
+ if(response.status===409||code==='ALREADY_EXISTS')return 'duplicate';
+ if(response.status===403||code==='PERMISSION_DENIED')return 'denied';
+ return 'error';
+}
+function initFanSignup(app,profileId){
+ const form=document.getElementById('fan-list-form'),status=document.getElementById('fan-list-status'),submit=document.getElementById('fan-list-submit');
+ if(!form||!status||!submit||form.dataset.ready)return;form.dataset.ready='1';let busy=false;
+ const show=(message,kind)=>{status.textContent=message;status.classList.toggle('is-ok',kind==='ok');status.classList.toggle('is-error',kind==='error');};
+ form.addEventListener('submit',async event=>{
+  event.preventDefault();if(busy)return;
+  const data=new FormData(form);
+  if(String(data.get('company')||'').trim()){show("You're on the list!",'ok');form.reset();return;}
+  const email=validFanEmail(data.get('email')),name=validFanName(data.get('name'));
+  if(!email){show('Enter a valid email address.','error');return;}
+  if(String(data.get('name')||'').trim().length>80){show('Name needs to be 80 characters or less.','error');return;}
+  if(fanSeen(profileId,email)){show("You're already on the list!",'ok');return;}
+  if(fanRateLimited(profileId)){show('Please wait a few seconds before trying again.','error');return;}
+  busy=true;submit.disabled=true;show('Saving your signup…','');
+  try{
+   const result=await createFanSubscriber({app,profileId,email,name});
+   if(result==='created'||result==='duplicate'){fanRemember(profileId,email);show(result==='created'?"You're on the list!":"You're already on the list!",'ok');if(result==='created')form.reset();}
+   else if(result==='denied')show("This mailing list isn't available on this preview yet. If you already joined, you're on the list. Otherwise try again after the security rules are published.",'error');
+   else show("We couldn't save your signup. Please try again in a moment.",'error');
+  }catch(error){console.error('Mailing list signup failed.',error);show("We couldn't save your signup. Please try again in a moment.",'error');}
+  finally{busy=false;submit.disabled=false;}
+ });
+}
 el('share').addEventListener('click',async()=>{const url=new URL(location.pathname+'?id='+encodeURIComponent(PROFILE_ID)+location.hash,location.origin).href;try{if(navigator.share){await navigator.share({title:document.title.replace(' | Website Preview',''),url});}else{await navigator.clipboard.writeText(url);text('share-status','Website link copied.');}}catch(error){if(error.name==='AbortError')return;text('share-status','Copy this link to share:');el('share-fallback').value=url;el('share-fallback').hidden=false;el('share-fallback').select();}});
 if(!PROFILE_ID){text('status','This website link is missing a profile ID.');throw new Error('Missing profile ID');}
 const slow=setTimeout(()=>text('status','Still loading… Please wait while we connect.'),12000);
 try{
- const [{db},firestore]=await Promise.all([import('./firebase-dev.js'),import('https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js')]);
+ const [{db,app},firestore]=await Promise.all([import('./firebase-dev.js'),import('https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js')]);
  const {doc,getDoc}=firestore;
  const snapshot=await loadWebsiteProfile(()=>getDoc(doc(db,'profiles',PROFILE_ID)),{profileId:PROFILE_ID});clearTimeout(slow);
  if(!snapshot.exists()||snapshot.data().published!==true){text('status','This band website is not currently available.');}
- else{const profile=snapshot.data();renderProfile(profile);try{const {initWebsiteFeatures}=await import('./website-features.js?v=5');initWebsiteFeatures({profileId:PROFILE_ID,profile});applyWebsiteStyle(activeSettings,profile);}catch(error){console.error('Website shows/player unavailable.',error);}try{initWebsiteBooking({profileId:PROFILE_ID,profile});}catch(error){console.error('Booking unavailable.',error);el('booking-status').textContent='Booking could not load. Please refresh to try again.';}
+ else{const profile=snapshot.data();renderProfile(profile);initFanSignup(app,PROFILE_ID);try{const {initWebsiteFeatures}=await import('./website-features.js?v=5');initWebsiteFeatures({profileId:PROFILE_ID,profile});applyWebsiteStyle(activeSettings,profile);}catch(error){console.error('Website shows/player unavailable.',error);}try{initWebsiteBooking({profileId:PROFILE_ID,profile});}catch(error){console.error('Booking unavailable.',error);el('booking-status').textContent='Booking could not load. Please refresh to try again.';}
  void initWebsiteEditor({profileId:PROFILE_ID,profile,render:renderProfile}).catch(error=>{console.error('Website editor unavailable.',error);el('preview-lock-copy').textContent='The editor could not load. Please refresh to try again.';});
  try{await loadSiteMerch(db,firestore);}catch(error){console.warn('Merch storefront could not be loaded.',error);}}
 }catch(error){clearTimeout(slow);console.error(error);el('status').hidden=false;text('status','We could not connect to this band website. ');const retry=document.createElement('button');retry.type='button';retry.className='button';retry.textContent='Try again';retry.onclick=()=>location.reload();el('status').append(retry);}
