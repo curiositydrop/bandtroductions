@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="bt-analytics.js?v=5"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b100f">
+<meta name="robots" content="noindex,follow">
+<title>Link-in-Bio | BANDtroductions</title>
+<meta name="description" content="Official links for a BANDtroductions VIP artist: website, press kit, music, shows, and socials.">
+<meta property="og:title" content="Link-in-Bio | BANDtroductions">
+<meta property="og:description" content="Website, press kit, music, shows, and social links for an independent artist.">
+<meta property="og:type" content="profile">
+<meta property="og:site_name" content="BANDtroductions">
+<meta name="twitter:card" content="summary">
+<style>
+:root{color-scheme:dark;--bg:#0b100f;--ink:#eef4ee;--muted:#b7c2b8;--accent:#c3ec77;--button-text:#132007;--line:#ffffff24}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top,color-mix(in srgb,var(--accent) 16%,transparent),transparent 46%),var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+a{color:inherit}
+button{font:inherit}
+a:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+[hidden]{display:none!important}
+.skip{position:absolute;left:12px;top:-80px;z-index:5;background:var(--accent);color:var(--button-text);padding:10px 14px;font-weight:800}
+.skip:focus{top:10px}
+.page{width:min(460px,calc(100% - 28px));margin:0 auto;padding:28px 0 12px}
+.card{overflow:hidden;border:1px solid color-mix(in srgb,var(--ink) 16%,transparent);border-radius:28px;background:color-mix(in srgb,var(--ink) 5%,var(--bg));box-shadow:0 24px 60px #0000002e}
+.banner{display:block;width:100%;height:168px;object-fit:cover;background:#000}
+.band{padding:22px 22px 8px;text-align:center}
+.band.has-banner{padding-top:0}
+.portrait{width:104px;height:104px;object-fit:cover;border-radius:50%;border:4px solid var(--bg);background:#111;display:block;margin:0 auto 12px}
+.band.has-banner .portrait{margin-top:-52px}
+.initials{display:grid;place-items:center;width:104px;height:104px;margin:0 auto 12px;border-radius:50%;background:color-mix(in srgb,var(--accent) 22%,var(--bg));color:var(--ink);font-size:32px;font-weight:900;letter-spacing:.04em}
+.band.has-banner .initials{margin-top:-52px}
+h1{margin:0;font-size:clamp(32px,8vw,44px);line-height:1.02;letter-spacing:-.04em;overflow-wrap:anywhere}
+.vip{display:flex;justify-content:center;min-height:0;margin-top:8px}
+.vip .bt-vip-badge.is-name{width:78px}
+.meta{margin:10px 0 0;color:var(--muted);font-size:14px;font-weight:700}
+.tagline{margin:12px 0 0;color:var(--ink);font-size:16px;line-height:1.45}
+.links{display:grid;gap:10px;padding:18px 16px 22px}
+.group{margin:8px 0 0;color:var(--muted);font-size:11px;font-weight:800;letter-spacing:.16em;text-align:center;text-transform:uppercase}
+.link-btn{position:relative;display:flex;align-items:center;justify-content:center;min-height:56px;padding:14px 42px;border:1px solid var(--accent);border-radius:16px;background:var(--accent);color:var(--button-text);font-weight:800;text-align:center;text-decoration:none}
+.link-btn:hover{filter:brightness(1.06)}
+.link-btn .go{position:absolute;right:16px;font-size:16px}
+.status,.unavailable{padding:36px 22px;text-align:center}
+.status{color:var(--muted)}
+.unavailable h1{font-size:clamp(28px,7vw,40px)}
+.unavailable p{color:var(--muted)}
+.kicker{margin:0 0 8px;color:var(--accent);font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase}
+.unavailable .link-btn{margin-top:8px}
+.powered{display:block;margin:18px auto 28px;color:var(--muted);font-size:12px;letter-spacing:.03em;text-align:center}
+.powered a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+@media(min-width:800px){.page{padding-top:48px}.banner{height:196px}}
+@media(prefers-reduced-motion:reduce){.link-btn{transition:none}}
+</style>
+</head>
+<body>
+<a class="skip" href="#links">Skip to links</a>
+<main class="page">
+<p id="status" class="status" role="status">Loading links…</p>
+<section id="unavailable" class="card unavailable" hidden>
+ <p class="kicker">Link-in-Bio</p>
+ <h1>Page unavailable</h1>
+ <p id="unavailable-copy">This Link-in-Bio page is not available.</p>
+ <p><a id="public-profile" class="link-btn" href="profile.html">View public profile</a></p>
+</section>
+<article id="card" class="card" hidden>
+ <header class="band" id="band">
+  <img id="banner" class="banner" alt="" hidden>
+  <img id="portrait" class="portrait" alt="" hidden>
+  <div id="initials" class="initials" hidden></div>
+  <h1 id="name">Artist</h1>
+  <div id="vip" class="vip"></div>
+  <p id="meta" class="meta" hidden></p>
+  <p id="tagline" class="tagline" hidden></p>
+ </header>
+ <nav id="links" class="links" aria-label="Artist links"></nav>
+</article>
+</main>
+<footer><a class="powered" href="https://bandtroductions.com">Powered by BANDtroductions</a></footer>
+<script type="module">
+import { db } from './firebase-dev.js';
+import { collection, doc, getDoc, getDocs, query, where } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js';
+import { loadWebsiteProfile } from './website-profile-loader.js?v=2';
+import { storefrontVisible } from './botw-comp-access.mjs?v=1';
+import { createVipBadge } from './vip-badge.js?v=20261211f';
+import { belongsToProfile, validDay } from './website-features.js?v=5';
+import { buildLinkInBio, linkArt, linkInitials, linkMeta, linkName, linkSnippet, linkTheme } from './links-page.js?v=1';
+
+const PROFILE_ID = new URLSearchParams(location.search).get('id') || '';
+const $ = id => document.getElementById(id);
+
+function showUnavailable(message) {
+ $('card').hidden = true;
+ $('status').hidden = true;
+ $('unavailable-copy').textContent = message;
+ const link = $('public-profile');
+ if (PROFILE_ID) {
+  link.href = 'profile.html?id=' + encodeURIComponent(PROFILE_ID) + '&classic=1';
+  link.textContent = 'View public profile';
+ } else {
+  link.href = 'index.html';
+  link.textContent = 'Back to BANDtroductions';
+ }
+ $('unavailable').hidden = false;
+}
+
+function metaContent(name, value) {
+ if (!value) return;
+ let el = document.head.querySelector(`meta[property="${name}"], meta[name="${name}"]`);
+ if (!el) {
+  el = document.createElement('meta');
+  el.setAttribute(name.startsWith('og:') ? 'property' : 'name', name);
+  document.head.appendChild(el);
+ }
+ el.setAttribute('content', value);
+}
+
+function paintTheme(theme) {
+ const root = document.documentElement;
+ root.style.setProperty('--bg', theme.background);
+ root.style.setProperty('--ink', theme.text);
+ root.style.setProperty('--accent', theme.accent);
+ root.style.setProperty('--button-text', theme.buttonText);
+ const color = document.querySelector('meta[name="theme-color"]');
+ if (color) color.content = theme.background;
+}
+
+function dayKey(date) {
+ return String(date.getFullYear()).padStart(4, '0') + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
+}
+
+function eventDate(post) {
+ const event = post.event || {};
+ return event.date || post.eventDate || post.showDate || '';
+}
+
+function withTimeout(promise, ms) {
+ return Promise.race([promise, new Promise(resolve => setTimeout(() => resolve(false), ms))]);
+}
+
+async function merchIsAvailable() {
+ try {
+  const storeSnap = await getDoc(doc(db, 'merchStorefronts', PROFILE_ID));
+  if (!storeSnap.exists() || !storefrontVisible(storeSnap.data())) return false;
+  const productsSnap = await getDocs(query(collection(db, 'merchProducts'), where('storeId', '==', PROFILE_ID), where('published', '==', true)));
+  return productsSnap.docs.some(item => item.data().published === true);
+ } catch (error) {
+  console.warn('Merch link unavailable', error);
+  return false;
+ }
+}
+
+async function showsAreUpcoming(profile) {
+ try {
+  const owners = [...new Set([PROFILE_ID, profile.ownerId].filter(Boolean))];
+  const queries = [...owners.map(owner => query(collection(db, 'posts'), where('authorId', '==', owner))), query(collection(db, 'posts'), where('websiteProfileId', '==', PROFILE_ID))];
+  const snapshots = await Promise.all(queries.map(item => getDocs(item).catch(error => {
+   console.warn('Show link unavailable', error);
+   return null;
+  })));
+  const today = dayKey(new Date());
+  const seen = new Set();
+  for (const snap of snapshots) {
+   if (!snap) continue;
+   for (const item of snap.docs) {
+    if (seen.has(item.id)) continue;
+    seen.add(item.id);
+    const post = { id: item.id, ...item.data() };
+    const date = eventDate(post);
+    if (post.published !== false && post.category === 'show' && belongsToProfile(post, PROFILE_ID) && validDay(date) && date >= today) return true;
+   }
+  }
+  return false;
+ } catch (error) {
+  console.warn('Show link unavailable', error);
+  return false;
+ }
+}
+
+function render(profile) {
+ const settings = profile.websiteSettings || {};
+ const theme = linkTheme(settings);
+ paintTheme(theme);
+ const name = linkName(profile);
+ const art = linkArt(profile, settings);
+ const band = $('band');
+ $('name').textContent = name;
+ document.title = `${name} | Link-in-Bio`;
+ const snippet = linkSnippet(profile, settings);
+ const description = snippet || `${name} on BANDtroductions.`;
+ metaContent('description', description);
+ metaContent('og:title', `${name} | Link-in-Bio`);
+ metaContent('og:description', description);
+ const image = art.cover || art.portrait;
+ if (image) {
+  metaContent('og:image', image);
+  metaContent('twitter:card', 'summary_large_image');
+  metaContent('twitter:image', image);
+ }
+ $('vip').replaceChildren(createVipBadge({ variant: 'name' }));
+ const meta = linkMeta(profile);
+ $('meta').textContent = meta;
+ $('meta').hidden = !meta;
+ $('tagline').textContent = snippet;
+ $('tagline').hidden = !snippet;
+ if (art.cover) {
+  $('banner').src = art.cover;
+  $('banner').alt = '';
+  $('banner').hidden = false;
+  band.classList.add('has-banner');
+  $('banner').onerror = () => { $('banner').hidden = true; band.classList.remove('has-banner'); };
+ }
+ if (art.portrait) {
+  $('portrait').src = art.portrait;
+  $('portrait').alt = `${name} portrait`;
+  $('portrait').hidden = false;
+  $('portrait').onerror = () => {
+   $('portrait').hidden = true;
+   if (!$('banner') || $('banner').hidden) {
+    $('initials').textContent = linkInitials(name);
+    $('initials').hidden = false;
+   }
+  };
+ } else if (!art.cover) {
+  $('initials').textContent = linkInitials(name);
+  $('initials').hidden = false;
+ }
+ return { settings, name };
+}
+
+function renderLinks(profile, settings, flags) {
+ const nav = $('links');
+ nav.replaceChildren();
+ let group = '';
+ for (const item of buildLinkInBio({ profileId: PROFILE_ID, profile, settings, ...flags })) {
+  if (item.group !== 'primary' && item.group !== group) {
+   group = item.group;
+   const label = item.group === 'music' ? 'Music' : item.group === 'social' ? 'Social' : 'More';
+   const heading = document.createElement('p');
+   heading.className = 'group';
+   heading.textContent = label;
+   nav.append(heading);
+  }
+  const link = document.createElement('a');
+  link.className = 'link-btn';
+  link.href = item.href;
+  link.textContent = item.label;
+  if (item.external) {
+   link.target = '_blank';
+   link.rel = 'noopener';
+   const go = document.createElement('span');
+   go.className = 'go';
+   go.setAttribute('aria-hidden', 'true');
+   go.textContent = '↗';
+   link.append(go);
+  }
+  nav.append(link);
+ }
+}
+
+if (!PROFILE_ID) showUnavailable('This Link-in-Bio link is missing an artist.');
+else {
+ try {
+  const snapshot = await loadWebsiteProfile(() => getDoc(doc(db, 'profiles', PROFILE_ID)), { profileId: PROFILE_ID });
+  if (!snapshot.exists() || snapshot.data().published !== true) {
+   showUnavailable('This Link-in-Bio page is not available. It is part of an active VIP artist website.');
+  } else {
+   const profile = snapshot.data();
+   const { settings } = render(profile);
+   const [merchAvailable, hasShows] = await Promise.all([
+    settings.sections?.merch === false ? false : withTimeout(merchIsAvailable(), 6000),
+    settings.sections?.shows === false ? false : withTimeout(showsAreUpcoming(profile), 6000)
+   ]);
+   renderLinks(profile, settings, { merchAvailable: merchAvailable === true, hasShows: hasShows === true });
+   $('status').hidden = true;
+   $('card').hidden = false;
+  }
+ } catch (error) {
+  console.error(error);
+  const denied = error?.code === 'permission-denied' || error?.code === 'not-found';
+  showUnavailable(denied
+   ? 'This Link-in-Bio page is not available. It is part of an active VIP artist website.'
+   : 'This Link-in-Bio page could not be loaded. You can still open the public profile.');
+ }
+}
+</script>
+</body>
+</html>
