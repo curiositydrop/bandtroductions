@@ -252,7 +252,7 @@ html,body{margin:0;width:100%;height:100%;background:#000;color:#fff;font-family
     </div>
 
     <button class="upgrade" id="upgradeBtn" type="button">
-      <span>♛</span><span class="label">Upgrade Profile · Learn More</span><span>›</span>
+      <span>♛</span><span class="label">Go VIP · Learn More</span><span>›</span>
     </button>
 
     <div class="eq-row" aria-hidden="true">
@@ -275,9 +275,9 @@ html,body{margin:0;width:100%;height:100%;background:#000;color:#fff;font-family
 </div>
 
 <div class="info" id="info">
-  <section class="info-card" role="dialog" aria-modal="true" aria-label="Upgrade your profile">
-    <h2>Upgrade Your Profile</h2>
-    <p>Turn your BANDtroductions profile into a stronger home for your band with built-in tools for your website, booking, merch, domain, music, videos and promotion.</p>
+  <section class="info-card" role="dialog" aria-modal="true" aria-label="Go VIP">
+    <h2>Go VIP</h2>
+    <p>VIP turns your BANDtroductions profile into a stronger home for your band with built-in tools for your website, booking, merch, domain, music, videos and promotion.</p>
     <div class="features">
       <div class="feature"><b>Customizable band website template</b></div>
       <div class="feature"><b>Booking tools</b></div>
@@ -287,7 +287,7 @@ html,body{margin:0;width:100%;height:100%;background:#000;color:#fff;font-family
     </div>
     <div class="info-actions">
       <button class="mini secondary" id="gotIt" type="button">Got it</button>
-      <button class="mini primary" id="upgradeNow" type="button">Upgrade Now</button>
+      <button class="mini primary" id="upgradeNow" type="button">Go VIP</button>
     </div>
   </section>
 </div>

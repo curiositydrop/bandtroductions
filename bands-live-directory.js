@@ -1,6 +1,6 @@
 import { db } from './firebase-dev.js';
 import { collection, getDocs, query, where } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js';
-import { websiteMerchAccess } from './botw-comp-access.mjs';
+import { isVipProfile, placeVipBadge } from './vip-badge.js?v=20261211-vip';
 import {
   featuredListsMatch,
   isSafeFeaturedHref,
@@ -155,8 +155,7 @@ const grid=document.querySelector('.musician-directory > .profile-grid');
 const filter=document.getElementById('genreFilter');
 
 function hasUpgradedWebsite(profile){
-  const access=websiteMerchAccess(profile,profile?.botwComp);
-  return access==='paid'||access==='comp';
+  return isVipProfile(profile);
 }
 
 // Keep the "Test band." profile in Firestore, but hide it from the public Bands list and Featured row.
@@ -217,6 +216,7 @@ function makeCard(id,profile,featured=false){
   link.href=href;
   link.textContent='View Band';
   card.appendChild(link);
+  if(featured)placeVipBadge(card,{variant:'card'});
 
   return card;
 }

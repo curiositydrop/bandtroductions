@@ -1,4 +1,5 @@
 import { compNote, websiteMerchAccess } from './botw-comp-access.mjs?v=1';
+import { ensureVipBadgeStyles, vipBadgeMarkup } from './vip-badge.js?v=20261211-vip';
 import { isSafeFeaturedHref } from './featured-cache.mjs';
 import { auth, db } from './firebase-dev.js';
 import { onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js';
@@ -354,10 +355,11 @@ function renderProfileSummary(user, profile={}, comp=null){
   const profileUrl=`profile.html?id=${uid}`;
   const access=websiteMerchAccess(profile,comp);
   const isUpgraded=access==='paid'||access==='comp';
+  if(isUpgraded)ensureVipBadgeStyles();
   const isArtist=accountType==='band'||accountType==='musician';
   const isSiteOwner=user.uid==='19MH0ZzVlPVN4ediF4PesZR5TY13';
   // One profile link: the whole card (avatar + name + type) opens the profile.
-  summary.innerHTML=`<a class="dashboard-profile-main" href="${profileUrl}" aria-label="View or edit my profile"><span class="dashboard-profile-avatar">${effectiveImage?`<img src="${safeText(effectiveImage)}" alt="${safeText(name)}">`:safeText(initialsFor(name))}</span><span><span class="dashboard-profile-name">${safeText(name)}</span><span class="dashboard-profile-type">${safeText(type)}</span><span class="dashboard-profile-view">View / edit profile →</span></span></a><a class="dashboard-profile-messages" id="bt-profile-messages" href="messages.html" hidden>Messages <span class="bt-unread-badge" data-bt-unread-badge hidden>0</span></a>`;
+  summary.innerHTML=`<a class="dashboard-profile-main" href="${profileUrl}" aria-label="View or edit my profile"><span class="dashboard-profile-avatar">${effectiveImage?`<img src="${safeText(effectiveImage)}" alt="${safeText(name)}">`:safeText(initialsFor(name))}</span><span><span class="dashboard-profile-name">${safeText(name)}</span><span class="dashboard-profile-type">${safeText(type)}${isUpgraded?vipBadgeMarkup({compact:true,variant:'inline'}):''}</span><span class="dashboard-profile-view">View / edit profile →</span></span></a><a class="dashboard-profile-messages" id="bt-profile-messages" href="messages.html" hidden>Messages <span class="bt-unread-badge" data-bt-unread-badge hidden>0</span></a>`;
   // Account actions use the profile and optional Band of the Week comp already loaded.
   let actions=profilePanel.querySelector('.dashboard-account-actions');
   if(!actions){actions=document.createElement('div');actions.className='dashboard-account-actions';summary.insertAdjacentElement('afterend',actions);}
@@ -366,7 +368,7 @@ function renderProfileSummary(user, profile={}, comp=null){
     html+='<a class="dashboard-action-primary" href="radio-submit.html">⬆ Upload a Song</a>';
     if(isUpgraded)html+=`<a href="website.html?id=${uid}">My Website</a>`;
     else if(!isSiteOwner&&access==='comp-ended')html+=`<a class="dashboard-action-upgrade" href="website.html?id=${uid}">Keep Website + Merch?</a>`;
-    else if(!isSiteOwner)html+='<a class="dashboard-action-upgrade" href="plans.html">Upgrade: Get Your Website</a>';
+    else if(!isSiteOwner)html+='<a class="dashboard-action-upgrade" href="plans.html">Go VIP: Get Your Website</a>';
     if(access==='comp')html+=`<span class="dashboard-profile-type">${safeText(compNote(comp))}</span>`;
   }else if(accountType==='venue'){
     html+='<a class="dashboard-action-primary" href="show-event.html">📅 Post a Show / Event</a>';

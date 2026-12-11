@@ -6,7 +6,7 @@ export const PROMO_CHECKOUT_URL = 'https://buy.stripe.com/dRmbIU1BYekifzP2if6oo0
 export const STANDARD_CHECKOUT_URL = 'https://buy.stripe.com/9B6dR23K6ccaevL6yv6oo0h';
 export const PLAN_ID = 'website-merch';
 export const PLAN_PRICE = 15;
-export const PAUSED_MESSAGE = 'Upgrades are paused for a moment. Contact us.';
+export const PAUSED_MESSAGE = 'VIP signups are paused for a moment. Contact us.';
 
 export const PROMO = {
   label: 'LIMITED-TIME LAUNCH OFFER',

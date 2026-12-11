@@ -1,4 +1,5 @@
 import { db } from './firebase-dev.js';
+import { isVipProfile, placeVipBadge } from './vip-badge.js?v=20261211-vip';
 import { collection, getDocs, query, where } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js';
 
 function applyDirectoryCardLayout(){
@@ -179,6 +180,7 @@ function makeCard(id,profile){
   link.href=`profile.html?id=${encodeURIComponent(id)}`;
   link.textContent='View Profile';
   card.appendChild(link);
+  if(isVipProfile(profile))placeVipBadge(card,{variant:'card'});
 
   return card;
 }

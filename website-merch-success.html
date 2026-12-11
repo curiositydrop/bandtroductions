@@ -32,13 +32,13 @@
 <section class="card">
 <div class="check" id="success-mark" hidden>✓</div>
 <div id="success-copy" hidden>
-<p class="eyebrow">Upgrade complete</p>
+<p class="eyebrow">You're VIP</p>
 <h1>Website + Merch activated!</h1>
 <p class="lead">Your artist website and merch storefront are being activated automatically. You can start customizing them now.</p>
 </div>
 <div id="neutral-copy">
 <p class="eyebrow">Website + Merch</p>
-<h1>Checking your upgrade…</h1>
+<h1>Checking your VIP status…</h1>
 <p class="lead">If you just paid, your website will activate shortly. Questions? <a href="support.html">Contact us</a>.</p>
 </div>
 <p id="status" class="status">Loading your artist tools…</p>
@@ -92,7 +92,7 @@ onAuthStateChanged(auth,async user=>{
   return;
  }
  if(!target){
-  status.textContent='Your upgrade is complete. Open your artist profile to manage Website + Merch.';
+  status.textContent='Your VIP status is active. Open your artist profile to manage Website + Merch.';
   edit.href='profile.html';merch.href='profile.html';profile.href='profile.html';return;
  }
  setLinks(target);

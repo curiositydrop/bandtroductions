@@ -89,7 +89,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:28px 0}footer
     <a class="button" href="signup.html">Join free</a>
   </article>
   <article class="plan paid">
-    <p class="eyebrow">For bands and musicians</p>
+    <p class="eyebrow">VIP · bands and musicians</p>
     <h2>Band Website + Merch</h2>
     <div class="price">$15 <small>/ month</small></div>
     <p class="offer-line" id="plan-offer-line">$15/month. Cancel anytime.</p>
@@ -124,7 +124,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:28px 0}footer
   </div>
 </section>
 <section class="section">
-  <h2>Free to join. Upgrade when the website is worth it.</h2>
+  <h2>Free to join. Go VIP when the website is worth it.</h2>
   <p class="muted">You do not need to pay to be part of BANDtroductions. The website is optional, and only a published band or musician profile can start checkout.</p>
 </section>
 <section class="section faq">
@@ -142,8 +142,8 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:28px 0}footer
     <p>Published band and musician profiles. Fan and venue accounts stay on the free profile, and this checkout is not offered to them.</p>
   </details>
   <details>
-    <summary>Can I upgrade later?</summary>
-    <p>Yes. Create the free profile first. Come back here when you want the website. Closing the upgrade page leaves the free profile in place.</p>
+    <summary>Can I go VIP later?</summary>
+    <p>Yes. Create the free profile first. Come back here when you want the website. Closing the VIP page leaves the free profile in place.</p>
   </details>
 </section>
 </main>
@@ -153,8 +153,8 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:28px 0}footer
 import { auth, db } from './firebase-dev.js';
 import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js';
 import { doc, getDoc } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js';
-import { decideUpgrade } from './plans-upgrade.js?v=20261119-botw-comp';
-import { PAUSED_MESSAGE, currentOffer } from './bt-offer.js';
+import { decideUpgrade } from './plans-upgrade.js?v=20261211-vip';
+import { PAUSED_MESSAGE, currentOffer } from './bt-offer.js?v=20261211-vip';
 
 const link = document.getElementById('upgrade-account-link');
 const loginLink = document.getElementById('upgrade-login-link');

@@ -37,12 +37,12 @@ export function decideUpgrade({ user, profile, profileId, comp = null }) {
   if (!profile || !ARTISTS.has(type) || !owns) {
     const role = type === 'fan' ? 'fan' : type === 'venue' ? 'venue' : '';
     const message = !profile
-      ? 'The website upgrade is for a published band or musician profile. This account does not have one yet, so checkout stays closed.'
+      ? 'VIP is for a published band or musician profile. This account does not have one yet, so checkout stays closed.'
       : !owns
         ? 'Checkout stays on the band or musician profile this account owns.'
         : role
-          ? `The website upgrade is for band and musician profiles. This ${role} account stays free, and checkout is not available here.`
-          : 'The website upgrade is for band and musician profiles. Checkout is not available for this account.';
+          ? `VIP is for band and musician profiles. This ${role} account stays free, and checkout is not available here.`
+          : 'VIP is for band and musician profiles. Checkout is not available for this account.';
     return { state: 'ineligible', href: '', loginHref: '', label: '', message, redirect: false };
   }
 
@@ -52,7 +52,7 @@ export function decideUpgrade({ user, profile, profileId, comp = null }) {
       href: `profile-setup.html?id=${encodeURIComponent(id)}&returnTo=${encodeURIComponent(UPGRADE_RETURN)}`,
       loginHref: '',
       label: 'Publish your profile first',
-      message: 'Your free profile has to be published before the website upgrade can start. Checkout stays closed until then.',
+      message: 'Your free profile has to be published before you can go VIP. Checkout stays closed until then.',
       redirect: false
     };
   }

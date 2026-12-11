@@ -3,7 +3,7 @@ import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.16.0/f
 import { collection, deleteField, doc, getDocs, onSnapshot, query, serverTimestamp, updateDoc, where, writeBatch } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js';
 import { isAdminAccount } from './admin-access.js';
 import { compAccess } from './botw-comp-access.mjs?v=1';
-import { currentOffer } from './bt-offer.js';
+import { currentOffer } from './bt-offer.js?v=20261211-vip';
 
 const container = document.getElementById('cr-merch-body');
 let stopStores = null;
