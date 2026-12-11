@@ -32,8 +32,8 @@
 <a class="brand" href="index.html">BANDtroductions</a>
 <p id="loading" class="loading">Loading artist website…</p>
 <section id="upgrade-card" class="card" hidden>
-  <p class="eyebrow">Artist upgrade</p>
-  <p id="signup-free-note" hidden style="margin:0 0 14px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;color:var(--ink)">Your free account is already active. This upgrade is optional. Closing checkout, or a checkout error, leaves that free profile in place.</p>
+  <p class="eyebrow">Go VIP</p>
+  <p id="signup-free-note" hidden style="margin:0 0 14px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;color:var(--ink)">Your free account is already active. VIP is optional. Closing checkout, or a checkout error, leaves that free profile in place.</p>
   <h1>Website + Merch</h1>
   <p id="artist-copy">Turn your free artist profile into a full band website and merch storefront.</p>
   <p class="price"><strong id="offer-price">$15</strong> <span id="offer-price-suffix">/ month</span></p>
@@ -45,7 +45,7 @@
     <li>Your existing profile information carries over automatically</li>
   </ul>
   <label class="agreement"><input id="seller-agreement" type="checkbox"> <span>I understand that the artist handles merchandise products, payments, orders, shipping, returns and customer service.</span></label>
-  <div class="actions"><button id="upgrade-button" type="button">Upgrade Website + Merch</button><a id="back-profile" class="button secondary" href="profile.html">Back to profile</a></div>
+  <div class="actions"><button id="upgrade-button" type="button">Go VIP: Website + Merch</button><a id="back-profile" class="button secondary" href="profile.html">Back to profile</a></div>
   <p id="upgrade-status" class="status" role="status"></p>
 </section>
 <section id="unavailable-card" class="card" hidden>
@@ -59,7 +59,7 @@ import { app,auth,db } from './firebase-dev.js';
 import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js';
 import { doc,getDoc } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js';
 import { getFunctions,httpsCallable } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-functions.js';
-import { PAUSED_MESSAGE, checkoutParams, currentOffer } from './bt-offer.js';
+import { PAUSED_MESSAGE, checkoutParams, currentOffer } from './bt-offer.js?v=20261211-vip';
 import { keepPromptMessage, websiteMerchAccess } from './botw-comp-access.mjs?v=1';
 
 const PILOT='19MH0ZzVlPVN4ediF4PesZR5TY13';
@@ -117,7 +117,7 @@ else onAuthStateChanged(auth,async user=>{
     document.getElementById('artist-copy').textContent=keepPromptMessage(comp);
     button.textContent='Continue to checkout';
   }else{
-    document.getElementById('artist-copy').textContent=`Upgrade ${profile.displayName||'your artist profile'} to a full website and merch storefront. Your current profile content becomes the starting point.`;
+    document.getElementById('artist-copy').textContent=`Take ${profile.displayName||'your artist profile'} VIP with a full website and merch storefront. Your current profile content becomes the starting point.`;
   }
   if(params.get('from')==='signup'){
     document.getElementById('signup-free-note').hidden=false;
@@ -129,7 +129,7 @@ else onAuthStateChanged(auth,async user=>{
    if(offer.paused||!offer.checkoutUrl){status.className='status error';status.textContent=PAUSED_MESSAGE;return;}
    if(button.dataset.checkoutStarted==='1')return;
    button.dataset.checkoutStarted='1';
-   button.disabled=true;status.className='status';status.textContent='Preparing your Website + Merch upgrade…';
+   button.disabled=true;status.className='status';status.textContent='Preparing your VIP Website + Merch…';
    try{
     const prepare=httpsCallable(getFunctions(app,'us-central1'),'prepareArtistUpgrade');
     const result=await prepare({profileId,sellerAgreementAccepted:true});
@@ -143,7 +143,7 @@ else onAuthStateChanged(auth,async user=>{
     if(window.btTrackCheckout)await window.btTrackCheckout(checkoutParams(offer));
     location.href=checkout.toString();
    }catch(error){
-    console.error(error);button.dataset.checkoutStarted='';button.disabled=false;status.className='status error';status.textContent=String(error?.message||'The upgrade could not be started. Please try again.').replace(/^Firebase(?:Error)?:\s*/i,'').replace(/\s*\([^)]*\)\.?$/,'');
+    console.error(error);button.dataset.checkoutStarted='';button.disabled=false;status.className='status error';status.textContent=String(error?.message||'VIP checkout could not be started. Please try again.').replace(/^Firebase(?:Error)?:\s*/i,'').replace(/\s*\([^)]*\)\.?$/,'');
    }
   };
  }catch(error){console.error(error);loading.textContent='The artist website could not be loaded. Please try again.';}

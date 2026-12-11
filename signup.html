@@ -159,7 +159,7 @@
           <details id="website-upgrade-details" class="signup-upgrade-details">
             <summary>What’s included</summary>
             <div class="signup-upgrade-copy">
-              <p>Optional Website + Merch upgrade for bands and musicians. Your free account is created either way. Leaving this unchecked does not charge you and does not start checkout.</p>
+              <p>Optional VIP Website + Merch for bands and musicians. Your free account is created either way. Leaving this unchecked does not charge you and does not start checkout.</p>
               <ul>
                 <li>Full customizable artist website</li>
                 <li>Merch storefront listed in the Merch Hub</li>
@@ -167,7 +167,7 @@
                 <li>Your existing profile information carries over automatically</li>
               </ul>
               <p id="website-upgrade-price">$15/month. Cancel anytime.</p>
-              <p>The upgrade page asks you to confirm that the artist handles merchandise products, payments, orders, shipping, returns and customer service before any payment.</p>
+              <p>The VIP page asks you to confirm that the artist handles merchandise products, payments, orders, shipping, returns and customer service before any payment.</p>
             </div>
           </details>
         </div>
@@ -287,11 +287,11 @@
   </main>
 
   <div id="global-footer"></div>
-  <script src="global.js?v=20261127-botwphoto"></script>
+  <script src="global.js?v=20261211c"></script>
   <script type="module">
     import { auth, db } from './firebase-dev.js';
     import { isUpgradeReturn, safeSameOriginReturn } from './safe-return.js';
-    import { currentOffer } from './bt-offer.js';
+    import { currentOffer } from './bt-offer.js?v=20261211-vip';
     import { startSignupEmail } from './signup-admin-email.js?v=1';
     import { createWelcomePost } from './welcome-profile-post.js?v=2';
     import { notifySiteAdmins, signupNoticeMessage } from './admin-notify.js?v=2';
@@ -749,7 +749,7 @@
           signupButton.hidden = true;
           return;
         }
-        if (upgradeSelected) signupMessage.textContent = 'Your free account is ready. Opening the optional website upgrade…';
+        if (upgradeSelected) signupMessage.textContent = 'Your free account is ready. Opening VIP checkout…';
         window.location.href = destination;
       } catch (error) {
         console.error(error);

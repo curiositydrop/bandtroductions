@@ -39,7 +39,7 @@
     document.documentElement.classList.remove('bt-home-booting');
 
     try{
-      const response=await fetch('global-header-v2.html?v=20261205-messages');
+      const response=await fetch('global-header-v2.html?v=20261211c');
       if(!response.ok)throw new Error(`Header request failed: ${response.status}`);
       target.innerHTML=await response.text();
       const aliases={

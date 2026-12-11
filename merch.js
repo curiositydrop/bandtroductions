@@ -16,7 +16,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js';
 import { uploadUserImage, validateImageFile, storageUnavailableMessage } from './storage-upload.js';
 import { isAdminAccount } from './admin-access.js';
-import { PAUSED_MESSAGE, checkoutParams, currentOffer } from './bt-offer.js';
+import { PAUSED_MESSAGE, checkoutParams, currentOffer } from './bt-offer.js?v=20261211-vip';
 import { compAccess, compNote, keepPromptMessage, storefrontVisible } from './botw-comp-access.mjs?v=1';
 
 const MAX_PRODUCTS = 20;

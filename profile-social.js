@@ -42,9 +42,9 @@ function updateWebsiteAction() {
     const access = websiteAccess();
     const active = access === 'paid' || access === 'comp';
     link.hidden = false;
-    link.textContent = access === 'comp-ended' ? 'Keep Website + Merch?' : (active ? 'View Website' : 'Upgrade: Website + Merch');
+    link.textContent = access === 'comp-ended' ? 'Keep Website + Merch?' : (active ? 'View Website' : 'Go VIP: Website + Merch');
     link.classList.toggle('profile-upgrade-cta', !active);
-    link.title = access === 'comp-ended' ? 'The Band of the Week prize ended. Continue to the normal checkout if you want to keep it.' : (active ? 'Open your artist website' : 'Unlock your website and merch storefront');
+    link.title = access === 'comp-ended' ? 'The Band of the Week prize ended. Continue to the normal checkout if you want to keep it.' : (active ? 'Open your artist website' : 'Go VIP for a website and merch storefront');
   } else {
     link.hidden = websiteAccess() !== 'paid' && websiteAccess() !== 'comp';
     link.textContent = 'View Website';

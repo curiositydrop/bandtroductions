@@ -28,7 +28,7 @@ function cleanString(value, max = 2000) {
 }
 
 function requireAuth(request) {
-  if (!request.auth?.uid) throw new HttpsError('unauthenticated', 'Sign in to upgrade your artist profile.');
+  if (!request.auth?.uid) throw new HttpsError('unauthenticated', 'Sign in to go VIP with your artist profile.');
   return request.auth.uid;
 }
 
@@ -266,10 +266,10 @@ exports.prepareArtistUpgrade = onCall({ region: REGION }, async request => {
   const type = cleanString(profile.accountType, 40).toLowerCase();
   if (!ARTIST_TYPES.has(type)) throw new HttpsError('failed-precondition', 'Website + Merch is available to band and musician profiles.');
   if (!isArtistOwner(profileSnapshot, uid, request.auth.token?.email)) throw new HttpsError('permission-denied', 'This account does not own that artist profile.');
-  if (profile.published !== true) throw new HttpsError('failed-precondition', 'Your free artist profile must be active before upgrading.');
+  if (profile.published !== true) throw new HttpsError('failed-precondition', 'Your free artist profile must be active before you can go VIP.');
 
   const contactEmail = cleanString(request.auth.token?.email || profile.bookingEmail || profile.email, 200).toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)) throw new HttpsError('failed-precondition', 'Add a valid email to your account before upgrading.');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)) throw new HttpsError('failed-precondition', 'Add a valid email to your account before going VIP.');
 
   const storeRef = db.collection('merchStores').doc(profileId);
   const storeSnapshot = await storeRef.get();
