@@ -1,5 +1,5 @@
 import { db } from './firebase-dev.js';
-import { isVipProfile, placeVipBadge } from './vip-badge.js?v=20261211b';
+import { isVipProfile, placeVipBadge } from './vip-badge.js?v=20261211c';
 import { collection, getDocs, query, where } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js';
 
 function applyDirectoryCardLayout(){

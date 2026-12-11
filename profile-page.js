@@ -2,7 +2,7 @@ import { auth, db } from './firebase-dev.js';
 import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js';
 import { addDoc, collection, doc, getDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js';
 import { compNote, storefrontVisible, websiteMerchAccess } from './botw-comp-access.mjs?v=1';
-import { placeVipBadge } from './vip-badge.js?v=20261211b';
+import { placeVipBadge } from './vip-badge.js?v=20261211c';
 
 let profileId = new URLSearchParams(location.search).get('id');
 const content = document.getElementById('profile-content');

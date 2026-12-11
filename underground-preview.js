@@ -1,5 +1,5 @@
 import { compNote, websiteMerchAccess } from './botw-comp-access.mjs?v=1';
-import { ensureVipBadgeStyles, vipBadgeMarkup } from './vip-badge.js?v=20261211b';
+import { ensureVipBadgeStyles, vipBadgeMarkup } from './vip-badge.js?v=20261211c';
 import { isSafeFeaturedHref } from './featured-cache.mjs';
 import { auth, db } from './firebase-dev.js';
 import { onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js';
