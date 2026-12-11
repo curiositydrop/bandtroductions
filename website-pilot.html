@@ -132,22 +132,8 @@ body:not([data-view=home]).music-playing{padding-bottom:130px}
 .home-landing-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:18px;margin-top:58px;max-width:980px}.home-card{padding:26px;border:1px solid color-mix(in srgb,var(--site-accent,#c3ec77) 28%,transparent);border-radius:16px;background:linear-gradient(145deg,#0c1712e8,#0c1210c9);box-shadow:0 16px 40px #0005;backdrop-filter:blur(8px)}.home-card h2{font-size:clamp(27px,3.2vw,42px);line-height:1.05;letter-spacing:-.04em;margin:0 0 12px}.home-card p:not(.eyebrow){color:#d4ded5;margin:0 0 18px;line-height:1.55}.home-card-story{grid-row:span 2}.home-card-story #home-bio{font-size:20px;white-space:pre-wrap}.home-card-live{grid-column:2}.home-link{display:inline-block;color:var(--site-accent,#c3ec77);font-weight:800;font-size:13px;text-transform:uppercase;letter-spacing:.08em}.home-card-video iframe{width:100%;aspect-ratio:16/9;border:1px solid var(--line);border-radius:10px;background:#000;margin:2px 0 14px}.home-card .actions{margin-top:20px}.home-card .button{min-height:42px;padding:10px 15px}.home-card-video .eyebrow{margin-bottom:14px}
 @media(max-width:760px){.home-landing-grid{grid-template-columns:1fr;margin-top:42px}.home-card-story,.home-card-live{grid-row:auto;grid-column:auto}.home-card{padding:22px}.home-card-story #home-bio{font-size:18px}}
 </style><style>
-/* Mobile hero polish: keep the artwork atmospheric while making the band name readable. */
+/* Mobile hero type: keep the band name readable over the cover. */
 @media(max-width:650px){
-  #main.website-pages .hero{
-    min-height:420px;
-    padding:92px 0 34px;
-    align-items:center;
-  }
-  #main.website-pages .hero-art{
-    object-position:center center;
-    transform:scale(.9);
-    transform-origin:center center;
-    opacity:.9;
-  }
-  #main.website-pages .hero:before{
-    background:linear-gradient(180deg,#050907c9 0%,#05090752 42%,#050907c9 100%);
-  }
   #main.website-pages .hero .wrap{
     position:relative;
     z-index:1;
@@ -180,22 +166,64 @@ body:not([data-view=home]).music-playing{padding-bottom:130px}
 }
 </style>
 <style>
-/* Keep the complete Venomous Thorns hero artwork visible without changing its tone. */
-#main.website-pages .hero-art{
-  object-fit:contain;
+/* The homepage cards live in the same section as the header, which made .hero very tall.
+   Keep the cover in the top banner only, filling it edge to edge, so a wide photo
+   sits behind the name instead of floating in the middle of the page. */
+#main.website-pages .hero{
+  flex-direction:column;
+  align-items:stretch;
+  justify-content:flex-start;
+  min-height:0;
+  padding:0 0 36px;
+  background:transparent;
+  text-align:center;
+}
+#main.website-pages .hero:before,
+#main.website-pages .hero:after{content:none}
+#main.website-pages .hero-banner{
+  position:relative;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:100%;
+  min-height:560px;
+  padding:92px 0 68px;
+  overflow:hidden;
+  background:var(--site-background,#0b100f);
+  text-align:center;
+}
+#main.website-pages .hero-banner .hero-art{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  object-position:var(--site-hero-position-x,50%) var(--site-hero-position-y,25%);
+  filter:brightness(var(--site-hero-brightness,1.16));
+  transform:none;
+  opacity:1;
   background:#0b100f;
+  z-index:0;
 }
-</style>
-<style>
-/* Reposition the complete hero artwork upward on mobile so its focal detail is visible. */
+#main.website-pages .hero-banner:before{
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:1;
+  pointer-events:none;
+  background:linear-gradient(180deg,rgba(5,9,7,.74) 0%,rgba(5,9,7,.42) 28%,rgba(5,9,7,.48) 60%,rgba(5,9,7,.82) 86%,var(--site-background,#0b100f) 100%);
+}
+#main.website-pages .hero-banner .wrap{position:relative;z-index:2}
+#main.website-pages .hero-banner .eyebrow,
+#main.website-pages .hero-banner .location,
+#main.website-pages .hero-banner h1,
+#main.website-pages .hero-banner .hero-tagline{text-shadow:0 2px 18px #000,0 1px 2px #000c}
+#main.website-pages .hero > .wrap .home-landing-grid{margin-top:18px}
 @media(max-width:650px){
-  #main.website-pages .hero-art{
-    object-position:var(--site-hero-position-x,50%) var(--site-hero-position-y,25%);
-    transform:none;
-  }
+  #main.website-pages .hero{padding:0 0 24px}
+  #main.website-pages .hero-banner{min-height:480px;padding:100px 0 52px}
 }
 </style>
-<style>@media(max-width:650px){#main.website-pages .hero-art{filter:brightness(var(--site-hero-brightness,1.16));object-position:var(--site-hero-position-x,50%) var(--site-hero-position-y,25%);}}</style>
 <meta property="og:title" content="BANDtroductions Website">
 <meta property="og:description" content="Official band website on BANDtroductions: music, shows, merch and booking from an independent artist.">
 <meta property="og:url" content="https://bandtroductions.com/website-pilot.html">
@@ -227,7 +255,7 @@ a.platform-return:focus-visible{outline:3px solid #06201e;outline-offset:-5px}
 </nav></div></header><p id="view-empty" class="status" hidden></p>
 <p id="status" class="status" role="status">Loading band website…</p>
 <main id="main" class="website-stage website-pages" hidden>
-<section class="hero" id="home"><img class="hero-art" id="cover" src="bt-wide-crowd.jpg" alt="" fetchpriority="high"><div class="wrap"><p class="eyebrow" id="genre">Independent music</p><h1 id="name">Venomous Thorns</h1><p class="location" id="location"></p><p class="hero-tagline" id="hero-tagline">Heavy music. No apologies.</p><div class="actions"><a class="button" href="#/music" id="listen" hidden>Watch & listen ↗</a><a class="button secondary" href="#/about" id="about-cta">Meet the band</a><a class="button secondary" href="#/contact" id="contact-cta">Get in touch</a></div><div class="actions" id="custom-buttons"></div><div class="home-landing-grid" aria-label="Band highlights"><article class="home-card home-card-story"><p class="eyebrow">The sound</p><h2>Built for the stage.</h2><p id="home-bio">Independent music with something to say.</p><a href="#/about" class="home-link">Read the story ↗</a></article><article class="home-card home-card-video" id="home-video-card" hidden><p class="eyebrow">Featured listen</p><div id="home-featured-video"></div><a href="#/music" class="home-link">See all videos ↗</a></article><article class="home-card home-card-live"><p class="eyebrow">Live & loud</p><h2>Catch us in the wild.</h2><p>See upcoming dates, venues, and show details in the calendar.</p><div class="actions"><a href="#/shows" class="button secondary">View shows</a><a href="#/booking" class="button">Book the band</a></div></article></div></div></section>
+<section class="hero" id="home"><div class="hero-banner"><img class="hero-art" id="cover" src="bt-wide-crowd.jpg" alt="" fetchpriority="high"><div class="wrap"><p class="eyebrow" id="genre">Independent music</p><h1 id="name">Venomous Thorns</h1><p class="location" id="location"></p><p class="hero-tagline" id="hero-tagline">Heavy music. No apologies.</p><div class="actions"><a class="button" href="#/music" id="listen" hidden>Watch & listen ↗</a><a class="button secondary" href="#/about" id="about-cta">Meet the band</a><a class="button secondary" href="#/contact" id="contact-cta">Get in touch</a></div><div class="actions" id="custom-buttons"></div></div></div><div class="wrap"><div class="home-landing-grid" aria-label="Band highlights"><article class="home-card home-card-story"><p class="eyebrow">The sound</p><h2>Built for the stage.</h2><p id="home-bio">Independent music with something to say.</p><a href="#/about" class="home-link">Read the story ↗</a></article><article class="home-card home-card-video" id="home-video-card" hidden><p class="eyebrow">Featured listen</p><div id="home-featured-video"></div><a href="#/music" class="home-link">See all videos ↗</a></article><article class="home-card home-card-live"><p class="eyebrow">Live & loud</p><h2>Catch us in the wild.</h2><p>See upcoming dates, venues, and show details in the calendar.</p><div class="actions"><a href="#/shows" class="button secondary">View shows</a><a href="#/booking" class="button">Book the band</a></div></article></div></div></section>
 <section class="section" id="about"><div class="wrap">
 <div id="member-heading"><p class="eyebrow">The lineup</p><h2>Meet the band.</h2></div>
 <div id="band-member-cards" class="ws-member-cards" hidden></div>
