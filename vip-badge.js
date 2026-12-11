@@ -22,6 +22,12 @@ const VIP_BADGE_CSS = `
 #main .bt-vip-name-row{width:100%}
 #main.website-stage .bt-vip-name-row{justify-content:flex-start}
 #main.website-pages .bt-vip-name-row{justify-content:center}
+#main .hero .bt-vip-badge.is-hero{position:relative;display:block;width:64px;height:0;margin:0 auto;overflow:visible;pointer-events:none}
+#main.website-stage .hero .bt-vip-badge.is-hero{margin-left:0}
+#main .hero .bt-vip-badge.is-hero picture{position:absolute;left:0;right:0;bottom:6px;display:block;width:100%}
+@media(max-width:650px){
+  #main.website-pages .hero .bt-vip-badge.is-hero{width:72px}
+}
 .dashboard-profile-type .bt-vip-badge{display:block;width:72px;margin:6px 0 2px}
 @media(max-width:700px){
   .bt-vip-badge.is-name{width:54px}
