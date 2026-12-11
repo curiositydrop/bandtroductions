@@ -32,6 +32,11 @@ a{color:inherit}
 .plans{display:grid;gap:14px;margin:22px 0}
 .plan{border:1px solid var(--line);background:linear-gradient(160deg,#182321,#0c1110);border-radius:18px;padding:22px 18px;display:flex;flex-direction:column;min-width:0}
 .plan.paid{border:2px solid var(--teal);box-shadow:0 0 35px #25c7c11a}
+.plan-vip-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.plan-vip-head>div{min-width:0}
+.plan-vip-head h2{margin:0}
+.plan-vip-badge{display:block;width:84px;flex:none;margin:0;line-height:0;background:transparent}
+.plan-vip-badge img{display:block;width:100%;height:auto;background:transparent;border:0;box-shadow:none;object-fit:contain}
+@media(max-width:480px){.plan-vip-badge{width:68px}}
 .plan h2{font-size:clamp(22px,5vw,28px);line-height:1.15;margin:0}
 .price{font-size:clamp(36px,8vw,48px);font-weight:900;margin:10px 0 0}
 .price small{font-size:16px;color:var(--muted);font-weight:700}
@@ -89,8 +94,16 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:28px 0}footer
     <a class="button" href="signup.html">Join free</a>
   </article>
   <article class="plan paid">
-    <p class="eyebrow">VIP · bands and musicians</p>
-    <h2>Band Website + Merch</h2>
+    <div class="plan-vip-head">
+      <div>
+        <p class="eyebrow">VIP · bands and musicians</p>
+        <h2>Band Website + Merch</h2>
+      </div>
+      <picture class="plan-vip-badge">
+        <source srcset="assets/vip-profile-badge.webp?v=20261211b" type="image/webp">
+        <img src="assets/vip-profile-badge.png?v=20261211b" alt="VIP Profile" width="400" height="387">
+      </picture>
+    </div>
     <div class="price">$15 <small>/ month</small></div>
     <p class="offer-line" id="plan-offer-line">$15/month. Cancel anytime.</p>
     <p id="plan-offer-ends" hidden></p>

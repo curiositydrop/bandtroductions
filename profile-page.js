@@ -2,7 +2,7 @@ import { auth, db } from './firebase-dev.js';
 import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js';
 import { addDoc, collection, doc, getDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js';
 import { compNote, storefrontVisible, websiteMerchAccess } from './botw-comp-access.mjs?v=1';
-import { placeVipBadge } from './vip-badge.js?v=20261211-vip';
+import { placeVipBadge } from './vip-badge.js?v=20261211b';
 
 let profileId = new URLSearchParams(location.search).get('id');
 const content = document.getElementById('profile-content');
@@ -264,7 +264,7 @@ async function loadProfile(user) {
     }
     const websiteAccessState = websiteMerchAccess(loadedProfile, profileComp);
     if (websiteAccessState === 'paid' || websiteAccessState === 'comp') {
-      placeVipBadge(document.getElementById('profile-cover'), { variant: 'cover' });
+      placeVipBadge(document.querySelector('.profile-name-row'), { variant: 'name' });
     }
 
     layout.badges.forEach(key => addBadge(loadedProfile[key]));

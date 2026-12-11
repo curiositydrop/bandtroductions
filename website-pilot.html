@@ -277,7 +277,7 @@ a.platform-return:focus-visible{outline:3px solid #06201e;outline-offset:-5px}
 </script>
 <script type="module">
 import { websiteProfile, applyWebsiteStyle, initWebsiteEditor, DEFAULT_TAGLINE } from './website-review-editor.js?v=13';
-import { createVipBadge } from './vip-badge.js?v=20261211-vip';
+import { createVipBadge } from './vip-badge.js?v=20261211b';
 import { loadWebsiteProfile } from './website-profile-loader.js?v=2';
 import { initialMembers } from './website-review-members.js?v=2';
 import { initWebsiteBooking, renderBookingSummary } from './website-booking.js?v=5';
@@ -319,7 +319,7 @@ function renderProfile(raw,settings=raw.websiteSettings){
  for(const id of ['facts','videos','contact-links'])el(id).replaceChildren();
  el('cover').src='bt-wide-crowd.jpg';el('portrait').hidden=true;
  ['music','music-nav','listen'].forEach(id=>{el(id).hidden=true;});
- const name=p.displayName||'Venomous Thorns';['brand','name','footer-name'].forEach(id=>text(id,name));if(!document.getElementById('bt-site-vip')){const badge=createVipBadge({variant:'site'});badge.id='bt-site-vip';el('name').insertAdjacentElement('afterend',badge);}document.title=`${name} | BANDtroductions`;const presented=el('presented-name');if(presented)presented.textContent=name;
+ const name=p.displayName||'Venomous Thorns';['brand','name','footer-name'].forEach(id=>text(id,name));if(!document.getElementById('bt-site-vip')){const nameEl=el('name');let row=nameEl.parentElement;if(!row.classList.contains('bt-vip-name-row')){row=document.createElement('div');row.className='bt-vip-name-row';nameEl.replaceWith(row);row.appendChild(nameEl);}const badge=createVipBadge({variant:'name'});badge.id='bt-site-vip';row.appendChild(badge);}document.title=`${name} | BANDtroductions`;const presented=el('presented-name');if(presented)presented.textContent=name;
  text('genre',p.genre||'Independent music');text('location',p.location||[p.city,p.region,p.country].filter(Boolean).join(', '));const heroButtons=activeSettings.heroButtons||[];const aboutCta=el('about-cta'),contactCta=el('contact-cta');if(heroButtons[0]){aboutCta.textContent=heroButtons[0].label;aboutCta.href=heroButtons[0].url;}if(heroButtons[1]){contactCta.textContent=heroButtons[1].label;contactCta.href=heroButtons[1].url;}text('hero-tagline',p.tagline===undefined?DEFAULT_TAGLINE:p.tagline);
  text('bio',p.bio||'More about the band coming soon.');
  const homeBio=el('home-bio');if(homeBio)homeBio.textContent=p.bio||'Independent music with something to say.';

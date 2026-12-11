@@ -1,21 +1,31 @@
 import { websiteMerchAccess } from './botw-comp-access.mjs';
 
-export const VIP_BADGE_PNG = 'assets/vip-profile-badge.png';
-export const VIP_BADGE_WEBP = 'assets/vip-profile-badge.webp';
+export const VIP_BADGE_PNG = 'assets/vip-profile-badge.png?v=20261211b';
+export const VIP_BADGE_WEBP = 'assets/vip-profile-badge.webp?v=20261211b';
 
 const VIP_BADGE_CSS = `
-.bt-vip-badge{display:inline-block;width:168px;max-width:46%;margin:0;padding:0;line-height:0;vertical-align:middle;background:none;border:0}
-.bt-vip-badge picture,.bt-vip-badge img{display:block;width:100%;height:auto}
-.bt-vip-badge img{filter:drop-shadow(0 6px 12px rgba(0,0,0,.42))}
-.bt-vip-badge.is-cover{position:absolute;left:14px;bottom:14px;z-index:2;width:min(176px,42%)}
-.profile-card:has(> .bt-vip-badge.is-card),.band-card:has(> .bt-vip-badge.is-card){position:relative}
-.bt-vip-badge.is-card{position:absolute;top:8px;left:8px;z-index:2;width:min(112px,46%);pointer-events:none}
-.bt-vip-badge.is-site{display:block;width:min(220px,54vw);margin:14px 0 6px}
-.bt-vip-badge.is-inline,.bt-vip-badge.is-compact{display:block;width:92px;max-width:100%;margin:6px 0 2px}
+.bt-vip-badge{display:inline-block;width:84px;max-width:100%;margin:0;padding:0;line-height:0;vertical-align:middle;background:transparent!important;border:0!important;box-shadow:none!important}
+.bt-vip-badge picture{display:block;margin:0;line-height:0;background:transparent!important}
+.profile-card .bt-vip-badge img,
+.bt-vip-badge img{
+  display:block!important;width:100%!important;height:auto!important;max-height:none!important;
+  margin:0!important;padding:0!important;object-fit:contain!important;object-position:center!important;
+  background:transparent!important;background-color:transparent!important;border:0!important;
+  box-shadow:none!important;filter:none!important;
+}
+.bt-vip-name-row{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 10px}
+.musician-directory .bt-vip-name-row{margin:0 10px 8px}
+.musician-directory .bt-vip-name-row h3{margin:0!important}
+.bt-vip-badge.is-name{width:78px;flex:none}
+.profile-name-row .bt-vip-badge.is-name{width:96px}
+#main .bt-vip-name-row{width:100%}
+#main.website-stage .bt-vip-name-row{justify-content:flex-start}
+#main.website-pages .bt-vip-name-row{justify-content:center}
+.dashboard-profile-type .bt-vip-badge{display:block;width:72px;margin:6px 0 2px}
 @media(max-width:700px){
-  .bt-vip-badge.is-cover{left:8px;bottom:8px;width:min(128px,40%)}
-  .bt-vip-badge.is-card{top:5px;left:5px;width:min(84px,48%)}
-  .dashboard-profile-type .bt-vip-badge{width:72px;margin-top:4px}
+  .bt-vip-badge.is-name,.profile-name-row .bt-vip-badge.is-name{width:68px}
+  .musician-directory .bt-vip-name-row{margin:0 6px 6px;gap:4px 6px}
+  .dashboard-profile-type .bt-vip-badge{width:60px;margin-top:4px}
 }
 `;
 

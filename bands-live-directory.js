@@ -1,6 +1,6 @@
 import { db } from './firebase-dev.js';
 import { collection, getDocs, query, where } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js';
-import { isVipProfile, placeVipBadge } from './vip-badge.js?v=20261211-vip';
+import { isVipProfile, placeVipBadge } from './vip-badge.js?v=20261211b';
 import {
   featuredListsMatch,
   isSafeFeaturedHref,
@@ -71,6 +71,7 @@ function applyDirectoryCardLayout(){
       padding:0!important;
     }
     .musician-directory .profile-card > h3,
+    .musician-directory .profile-card .bt-vip-name-row h3,
     .musician-directory .profile-card .band-info h3{
       margin:0 14px 8px;
       font-size:clamp(15px,2vw,27px);
@@ -135,6 +136,7 @@ function applyDirectoryCardLayout(){
       .musician-directory .profile-card{padding-bottom:9px}
       .musician-directory .profile-card > img{margin-bottom:9px}
       .musician-directory .profile-card > h3,
+      .musician-directory .profile-card .bt-vip-name-row h3,
       .musician-directory .profile-card .band-info h3{margin:0 5px 5px;font-size:clamp(11px,3.5vw,15px)}
       .musician-directory .profile-card > p,
       .musician-directory .profile-card .band-info p{margin:2px 5px;font-size:clamp(8px,2.55vw,11px);line-height:1.2}
@@ -190,7 +192,15 @@ function makeCard(id,profile,featured=false){
 
   const name=document.createElement('h3');
   name.textContent=text(profile.displayName,'Unnamed Band');
-  card.appendChild(name);
+  if(featured){
+    const row=document.createElement('div');
+    row.className='bt-vip-name-row';
+    row.appendChild(name);
+    placeVipBadge(row,{variant:'name'});
+    card.appendChild(row);
+  }else{
+    card.appendChild(name);
+  }
 
   const location=document.createElement('p');
   const locationLabel=document.createElement('strong');
@@ -216,7 +226,6 @@ function makeCard(id,profile,featured=false){
   link.href=href;
   link.textContent='View Band';
   card.appendChild(link);
-  if(featured)placeVipBadge(card,{variant:'card'});
 
   return card;
 }
