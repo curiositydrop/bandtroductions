@@ -1,6 +1,6 @@
 import { db } from './firebase-dev.js';
 import { collection, getDocs, query, where } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js';
-import { isVipProfile, placeVipBadge } from './vip-badge.js?v=20261211d';
+import { isVipProfile, placeVipBadge } from './vip-badge.js?v=20261211f';
 import {
   featuredListsMatch,
   isSafeFeaturedHref,

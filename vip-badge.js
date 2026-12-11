@@ -14,17 +14,17 @@ const VIP_BADGE_CSS = `
   box-shadow:none!important;filter:none!important;
 }
 .bt-vip-name-row{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 10px}
-.musician-directory .bt-vip-name-row{margin:0 10px 8px}
-.musician-directory .bt-vip-name-row h3{margin:0!important}
+.musician-directory .bt-vip-name-row{display:flex;margin:0 10px 8px;align-items:center;justify-content:center}
+.musician-directory .bt-vip-name-row h3{margin:0!important;text-align:center}
 .bt-vip-badge.is-name{width:64px;flex:none}
 .musician-directory .bt-vip-badge.is-name{width:54px}
 .profile-name-row .bt-vip-badge.is-name{width:96px}
 #main .bt-vip-name-row{width:100%}
 #main.website-stage .bt-vip-name-row{justify-content:flex-start}
 #main.website-pages .bt-vip-name-row{justify-content:center}
-#main .hero .bt-vip-badge.is-hero{position:relative;display:block;width:64px;height:0;margin:0 auto;overflow:visible;pointer-events:none}
-#main.website-stage .hero .bt-vip-badge.is-hero{margin-left:0}
-#main .hero .bt-vip-badge.is-hero picture{position:absolute;left:0;right:0;bottom:6px;display:block;width:100%}
+#main .hero .bt-vip-badge.is-hero{position:relative;display:block;width:64px;height:0;margin:0 auto!important;margin-left:auto!important;margin-right:auto!important;left:auto;right:auto;transform:none;overflow:visible;pointer-events:none;text-align:center}
+#main .hero .bt-vip-badge.is-hero picture{position:absolute;left:50%;right:auto;bottom:6px;display:block;width:100%;margin:0;transform:translateX(-50%)}
+#main .hero .bt-vip-badge.is-hero img{display:block!important;width:100%!important;margin:0 auto!important}
 @media(max-width:650px){
   #main.website-pages .hero .bt-vip-badge.is-hero{width:72px}
 }
