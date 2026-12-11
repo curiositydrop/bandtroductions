@@ -17,6 +17,7 @@ const VIP_BADGE_CSS = `
 .musician-directory .bt-vip-name-row{margin:0 10px 8px}
 .musician-directory .bt-vip-name-row h3{margin:0!important}
 .bt-vip-badge.is-name{width:64px;flex:none}
+.musician-directory .bt-vip-badge.is-name{width:54px}
 .profile-name-row .bt-vip-badge.is-name{width:96px}
 #main .bt-vip-name-row{width:100%}
 #main.website-stage .bt-vip-name-row{justify-content:flex-start}
@@ -24,6 +25,7 @@ const VIP_BADGE_CSS = `
 .dashboard-profile-type .bt-vip-badge{display:block;width:72px;margin:6px 0 2px}
 @media(max-width:700px){
   .bt-vip-badge.is-name{width:54px}
+  .musician-directory .bt-vip-badge.is-name{width:46px}
   .profile-name-row .bt-vip-badge.is-name{width:80px}
   .musician-directory .bt-vip-name-row{margin:0 6px 6px;gap:4px 6px}
   .dashboard-profile-type .bt-vip-badge{width:60px;margin-top:4px}
