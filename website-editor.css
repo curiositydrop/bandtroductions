@@ -22,3 +22,7 @@ body{background:var(--site-background,#0b100f);color:var(--site-text,#eef4ee)}he
 .library-row input:not([type=checkbox]){width:100%}
 .media-row-actions{display:flex;flex-wrap:wrap;gap:8px}.website-editor .media-row-actions button{padding:8px 12px;font-size:12px}
 @media(max-width:650px){.photo-grid,#main[data-layout=photo-first] .photo-grid{grid-template-columns:1fr}#library-photo-list,#library-video-list{grid-template-columns:1fr}.website-editor select{width:100%}#main[data-layout=music-first] .hero{min-height:400px}}
+.website-editor .press-kit-fields{margin-top:8px;padding-top:8px;border-top:1px solid #ffffff22}
+.website-editor .press-kit-fields label{align-items:flex-start}
+.website-editor textarea{width:min(100%,420px);min-height:96px;font:inherit;background:#080f0b;color:#fff;border:1px solid #788079;border-radius:4px;padding:8px;resize:vertical}
+.website-editor #press-rider-clear{background:transparent;color:#eef4ee;border-color:#788079}
