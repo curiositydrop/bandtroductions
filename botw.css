@@ -26,7 +26,12 @@
 .bw-feature p{color:#c9bd94;margin:4px 0 12px}
 .bw-howto{display:grid;gap:8px;margin:14px 0}
 .bw-prize{margin:14px 0;border:1px solid #5a4a12;border-radius:16px;background:linear-gradient(180deg,#1b1606,#0d0b05);padding:14px 16px}
-.bw-prize h2{margin:0 0 8px;font-size:1.05rem;letter-spacing:.04em;text-transform:uppercase;color:#ffcc33}
+.bw-prize-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px}
+.bw-prize h2{margin:0;font-size:1.05rem;letter-spacing:.04em;text-transform:uppercase;color:#ffcc33}
+.bw-prize-badge{display:block;width:64px;flex:none;margin:0;padding:0;line-height:0;background:transparent}
+.bw-prize-badge img{display:block;width:100%;height:auto;margin:0;background:transparent;border:0;box-shadow:none;object-fit:contain}
+.bw-prize a.bw-vip-link{color:#7dfff4;font-weight:800;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:2px}
+.bw-prize a.bw-vip-link:hover,.bw-prize a.bw-vip-link:focus-visible{color:#fff}
 .bw-prize p{margin:0 0 8px;color:#eee;font-size:.95rem;line-height:1.45}
 .bw-prize p:last-child{margin-bottom:0}
 .bw-prize-ask{color:#ffcc33!important;font-weight:700}
@@ -81,7 +86,8 @@
 .bw-toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#18c7b6;color:#001;font-weight:900;padding:11px 16px;border-radius:999px;z-index:1000;max-width:90vw;text-align:center}
 .bw-admin{border:1px dashed #18c7b6;border-radius:14px;padding:14px;background:#081312}
 .bw-admin h2{color:#5cf5df}
-@media(min-width:700px){.bw-howto{grid-template-columns:repeat(3,1fr)}.bw-band{grid-template-columns:34px 72px 1fr 300px}.bw-band img{width:72px;height:72px}.bw-acts{grid-column:auto}}
+@media(max-width:480px){.bw-prize-badge{width:52px}}
+@media(min-width:700px){.bw-howto{grid-template-columns:repeat(3,1fr)}.bw-band{grid-template-columns:34px 72px 1fr 300px}.bw-band img{width:72px;height:72px}.bw-acts{grid-column:auto}.bw-prize-badge{width:72px}}
 .bw-modal[hidden],.bw-toast[hidden],.bw-feature[hidden],.bw-block[hidden]{display:none!important}
 .bw-btn[disabled]{opacity:.45;cursor:default}
 

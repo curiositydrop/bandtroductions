@@ -132,5 +132,5 @@ export function keepPromptMessage(comp) {
   const normalized = normalizeComp(comp);
   const date = normalized ? formatCompDate(normalized.expiresOn) : '';
   const when = date ? ` on ${date}` : '';
-  return `Your Band of the Week prize ended${when}. The next page is the normal Website + Merch checkout. Nothing is charged unless you subscribe.`;
+  return `Your Band of the Week prize ended${when}. The next page is the normal VIP checkout. Nothing is charged unless you subscribe.`;
 }

@@ -67,7 +67,7 @@ test('an unexpired comp opens the website and an expired comp asks to keep it', 
   assert.equal(ended.state, 'eligible');
   assert.equal(ended.label, 'Keep Website + Merch?');
   assert.equal(ended.href, 'website.html?id=band-1');
-  assert.match(ended.message, /normal Website \+ Merch checkout/);
+  assert.match(ended.message, /normal VIP checkout/);
   assert.match(ended.message, /Nothing is charged unless you subscribe/);
 });
 
@@ -84,6 +84,10 @@ test('browser and function copies of the comp rules match', () => {
     assert.equal(clientAccess.websiteMerchAccess(profile, comp, now), serverAccess.websiteMerchAccess(profile, comp, now));
   }
   assert.equal(clientAccess.defaultCompExpiresOn(now), serverAccess.defaultCompExpiresOn(now));
+  assert.equal(
+    clientAccess.keepPromptMessage({ expiresOn: '2000-01-01' }),
+    serverAccess.keepPromptMessage({ expiresOn: '2000-01-01' })
+  );
   assert.deepEqual(
     clientAccess.storefrontListing({ active: false, comp: { expiresOn: '2027-01-19' } }),
     serverAccess.storefrontListing({ active: false, comp: { expiresOn: '2027-01-19' } })
