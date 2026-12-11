@@ -163,5 +163,19 @@ service firebase.storage {
                       || isVerifiedAdmin()
                     );
     }
+
+    /* VIP press kit stage plot / tech rider PDFs.
+       Not live until: firebase deploy --only storage
+       A pasted https link on the website does not use this path. */
+    match /website-riders/{userId}/{fileName} {
+      allow read: if true;
+      allow create, update: if request.auth != null
+                            && request.auth.uid == userId
+                            && fileName.matches('stage-plot-[0-9a-fA-F-]{36}\\.pdf')
+                            && request.resource.size > 0
+                            && request.resource.size < 10 * 1024 * 1024
+                            && request.resource.contentType == 'application/pdf';
+      allow delete: if request.auth != null && request.auth.uid == userId;
+    }
   }
 }

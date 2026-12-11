@@ -170,6 +170,8 @@ const server=http.createServer((req,res)=>{
   await page.locator('#booking-rate').fill('1600');
   await page.locator('[name="booking-payment"][value="deposit"]').check();
   await page.locator('#booking-deposit-link').fill('https://example.com/deposit');
+  await page.locator('#press-rider-url').fill('https://example.com/rider.pdf');
+  await page.locator('#press-notes').fill('Load in at 4.');
   await openEditorArea('media');
   await openEditorCard('Photos & videos');
   await page.locator('#site-button-style').selectOption('pill');
@@ -180,6 +182,8 @@ const server=http.createServer((req,res)=>{
   assert.match(await page.locator('#booking-rate-summary').textContent(),/\$1600\.00 per show/);
   const booking=await page.evaluate(async()=>{const {records}=await import('/mock-firebase.js');return records.get('profiles/19MH0ZzVlPVN4ediF4PesZR5TY13').websiteSettings.booking;});
   assert.equal(booking.paymentPolicy,'deposit');assert.equal(booking.depositPaymentUrl,'https://example.com/deposit');assert.equal(booking.rateCents,160000);assert.equal(booking.timezone,'America/Phoenix');assert.deepEqual(booking.blockedDates,['2026-12-25']);
+  const press=await page.evaluate(async()=>{const {records}=await import('/mock-firebase.js');return records.get('profiles/19MH0ZzVlPVN4ediF4PesZR5TY13').websiteSettings.press;});
+  assert.equal(press.riderUrl,'https://example.com/rider.pdf');assert.equal(press.notes,'Load in at 4.');assert.equal(press.riderStoragePath,'');
   const savedMembers=await page.evaluate(async()=>{const {records}=await import('/mock-firebase.js');return records.get('profiles/19MH0ZzVlPVN4ediF4PesZR5TY13').websiteSettings.bandMembers;});
   assert.equal(savedMembers[0].name,'Mike');assert.equal(savedMembers[0].instrument,'Vocals');assert.match(savedMembers[0].photoUrl,/profile-media\/19MH0ZzVlPVN4ediF4PesZR5TY13\/website-member_/);
   assert.equal(await page.locator('#band-member-cards img').count(),1);
