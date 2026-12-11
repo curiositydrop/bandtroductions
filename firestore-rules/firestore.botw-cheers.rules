@@ -1453,6 +1453,62 @@ match /auditions/{auditionId} {
       allow create, update, delete: if false;
     }
 
+    /*
+     * FAN MAILING LIST
+     * profiles/{profileId}/fanSubscribers/{subscriberId}
+     *
+     * Anyone may create one signup. The document id is the lowercased
+     * email, so a second signup for that address cannot create another
+     * document. Reads and deletes are limited to the profile owner and
+     * isAdmin() (hasAdminEmail()). Ownership matches the private profile
+     * records: the signed-in uid is the profile id, or profiles.ownerId.
+     * Updates are denied.
+     *
+     * Not live until the rules are deployed:
+     *   firebase deploy --only firestore:rules
+     */
+    match /profiles/{profileId}/fanSubscribers/{subscriberId} {
+      function ownsFanList() {
+        return isSignedIn()
+          && (
+            request.auth.uid == profileId
+            || get(/databases/$(database)/documents/profiles/$(profileId)).data.ownerId == request.auth.uid
+          );
+      }
+
+      function validFanSubscriber() {
+        return subscriberId == request.resource.data.email
+          && subscriberId.size() <= 254
+          && request.resource.data.size() <= 4
+          && request.resource.data.keys().hasOnly(['email', 'name', 'createdAt', 'source'])
+          && request.resource.data.keys().hasAll(['email', 'createdAt', 'source'])
+          && request.resource.data.email is string
+          && request.resource.data.email.size() >= 6
+          && request.resource.data.email.size() <= 254
+          && request.resource.data.email.matches('^[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}$')
+          && request.resource.data.source == 'vip-site'
+          && request.resource.data.createdAt == request.time
+          && (
+            !('name' in request.resource.data)
+            || (
+              request.resource.data.name is string
+              && request.resource.data.name.size() > 0
+              && request.resource.data.name.size() <= 80
+              && request.resource.data.name.matches('.*\\S.*')
+            )
+          );
+      }
+
+      allow read: if isAdmin() || ownsFanList();
+
+      allow create: if validFanSubscriber()
+        && get(/databases/$(database)/documents/profiles/$(profileId)).data.published == true;
+
+      allow update: if false;
+
+      allow delete: if isAdmin() || ownsFanList();
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }
