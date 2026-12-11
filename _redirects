@@ -74,10 +74,6 @@
 /_preview/venue-discovery/index.html /discover-original-music.html      301
 /_preview/venue-discovery/index   /discover-original-music.html      301
 
-# VIP electronic press kit. Pretty URL keeps the artist id query string.
-/epk                              /epk.html                          200
-/epk/                             /epk.html                          200
-
 # Orphan: unused legacy header fragment
 /globalold                        /                                  301
 /globalold.html                   /                                  301
