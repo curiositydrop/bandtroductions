@@ -18,6 +18,7 @@ import { uploadUserImage, validateImageFile, storageUnavailableMessage } from '.
 import { isAdminAccount } from './admin-access.js';
 import { PAUSED_MESSAGE, checkoutParams, currentOffer } from './bt-offer.js?v=20261211-vip';
 import { compAccess, compNote, keepPromptMessage, storefrontVisible } from './botw-comp-access.mjs?v=1';
+import { isVipProfile, placeVipBadge } from './vip-badge.js?v=20261211f';
 
 const MAX_PRODUCTS = 20;
 const ACTIVE_STATUSES = new Set(['active', 'trialing', 'comped']);
@@ -82,6 +83,9 @@ const saveProductButton = document.getElementById('save-product');
 const cancelProductEditButton = document.getElementById('cancel-product-edit');
 
 let publicStores = [];
+const vipByStoreKey = new Map();
+const vipReadWarned = new Set();
+let vipRequest = 0;
 let currentUser = null;
 let ownedBand = null;
 let ownedStore = null;
@@ -232,6 +236,76 @@ function renderSelectedStorePresentation(store, previewNote = '') {
   return browseAll;
 }
 
+const VIP_UNREAD = Symbol('vip-unread');
+
+function storeKey(store) {
+  return String(store?.profileId || store?.id || '').trim();
+}
+
+function storefrontComp(store) {
+  if (!store?.botwCompExpiresOn) return null;
+  return { expiresOn: store.botwCompExpiresOn, revoked: store.botwCompRevoked === true };
+}
+
+function storeIsVip(store) {
+  if (!store || store.isSample) return false;
+  const key = storeKey(store);
+  if (key && vipByStoreKey.has(key)) return vipByStoreKey.get(key) === true;
+  return isVipProfile({}, storefrontComp(store));
+}
+
+async function readVipDoc(ref) {
+  try {
+    const snap = await getDoc(ref);
+    return snap.exists() ? snap.data() : null;
+  } catch (error) {
+    const key = ref.path;
+    if (!vipReadWarned.has(key)) {
+      vipReadWarned.add(key);
+      console.warn('Could not confirm VIP status for a merch store.', error);
+    }
+    return VIP_UNREAD;
+  }
+}
+
+function resolvedStoreVip(profile, comp, store) {
+  const compRecord = comp === VIP_UNREAD ? storefrontComp(store) : comp;
+  // A failed profile read with no comp to fall back on stays unknown. A missing
+  // profile, or a loaded one, can be decided with isVipProfile.
+  if (profile === VIP_UNREAD && !compRecord) return null;
+  const profileRecord = profile && profile !== VIP_UNREAD ? profile : {};
+  return isVipProfile(profileRecord, compRecord);
+}
+
+async function refreshMerchVip(stores) {
+  const requestId = ++vipRequest;
+  const unique = [];
+  const seen = new Set();
+  (stores || []).forEach(store => {
+    if (!store || store.isSample) return;
+    const key = storeKey(store);
+    if (!key || seen.has(key)) return;
+    seen.add(key);
+    unique.push(store);
+  });
+  const updates = await Promise.all(unique.map(async store => {
+    const key = storeKey(store);
+    const [profile, comp] = await Promise.all([
+      readVipDoc(doc(db, 'profiles', key)),
+      readVipDoc(doc(db, 'botwWebsiteComps', key))
+    ]);
+    return { key, vip: resolvedStoreVip(profile, comp, store) };
+  }));
+  if (requestId !== vipRequest) return;
+  let changed = false;
+  updates.forEach(({ key, vip }) => {
+    if (vip === null || vipByStoreKey.get(key) === vip) return;
+    vipByStoreKey.set(key, vip);
+    changed = true;
+  });
+  if (changed) renderBandStores();
+}
+
 function renderBandStores() {
   bandGrid.replaceChildren();
   if (!publicStores.length) {
@@ -245,13 +319,21 @@ function renderBandStores() {
     button.className = 'band-card';
     button.dataset.storeId = store.id;
     button.appendChild(createStoreImage(store));
-    const copy = document.createElement('span');
+    const copy = document.createElement('div');
     copy.className = 'band-card-copy';
     const name = document.createElement('strong');
     name.textContent = store.bandName || 'BANDtroductions Artist';
     const action = document.createElement('span');
     action.textContent = 'OPEN MERCH STORE →';
-    copy.append(name, action);
+    if (storeIsVip(store)) {
+      const row = document.createElement('div');
+      row.className = 'bt-vip-name-row';
+      row.appendChild(name);
+      placeVipBadge(row, { variant: 'name' });
+      copy.append(row, action);
+    } else {
+      copy.append(name, action);
+    }
     button.appendChild(copy);
     button.addEventListener('click', () => openStore(store.id, true));
     bandGrid.appendChild(button);
@@ -368,6 +450,7 @@ onSnapshot(query(collection(db, 'merchStorefronts'), where('published', '==', tr
     .sort((a, b) => (a.bandName || '').localeCompare(b.bandName || ''));
   publicStores = fillStoreRow(liveStores);
   renderBandStores();
+  void refreshMerchVip(liveStores);
   const requestedStore = new URLSearchParams(location.search).get('band');
   if (requestedStore && publicStores.some(store => store.id === requestedStore)) openStore(requestedStore, false);
 }, error => {
