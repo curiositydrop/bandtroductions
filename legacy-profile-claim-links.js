@@ -1,23 +1,12 @@
 import { auth, db } from './firebase-dev.js';
 import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js';
 import { collection, getDocs, query, where } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js';
+import { applyClaimEmailLink, CLAIM_EMAIL_LABEL } from './legacy-profile-claim-mailto.js';
 
 function isSitePage(file){const page=(location.pathname.replace(/\/+$/,'')||'/').split('/').pop();const base=String(file).replace(/\.html$/,'');return page===file||page===base}
 const directoryType=isSitePage('bands.html')?'band':isSitePage('musicians.html')?'musician':isSitePage('venues.html')?'venue':'';
 let statusByPage=new Map();
 let installQueued=false;
-
-function fieldText(card,label){
-  const paragraphs=[...card.querySelectorAll('p')];
-  const match=paragraphs.find(p=>String(p.textContent||'').toLowerCase().startsWith(label.toLowerCase()));
-  if(!match)return '';
-  return String(match.textContent||'').replace(new RegExp(`^${label}`,'i'),'').trim();
-}
-
-function absoluteAsset(src){
-  if(!src)return '';
-  try{return new URL(src,location.href).href}catch{return src}
-}
 
 function pageKeys(raw){
   const value=String(raw||'').trim();
@@ -40,7 +29,7 @@ function statusFor(href){
   return 'unclaimed';
 }
 
-function applyStatus(link,status){
+function applyStatus(link,status,name,page){
   link.dataset.claimStatus=status;
   link.style.display='block';
   link.style.marginTop='10px';
@@ -61,27 +50,12 @@ function applyStatus(link,status){
     link.style.textDecoration='none';
     link.setAttribute('aria-label','An ownership claim is pending review');
   }else{
-    link.textContent='Is this yours? Claim this profile';
+    applyClaimEmailLink(link,{name,page});
     link.style.color='#0ccfbd';
     link.style.cursor='pointer';
     link.style.textDecoration='underline';
+    link.setAttribute('aria-label',`${CLAIM_EMAIL_LABEL} for ${name}`);
   }
-}
-
-function claimHref(card,view,name){
-  const href=view.getAttribute('href')||'';
-  const image=card.querySelector('img')?.getAttribute('src')||'';
-  const params=new URLSearchParams({
-    page:href,
-    name,
-    type:directoryType,
-    image:absoluteAsset(image),
-    location:fieldText(card,directoryType==='venue'?'Town:':'Location:'),
-    genre:fieldText(card,'Genre:')||fieldText(card,'Style:'),
-    instruments:fieldText(card,'Instrument:'),
-    venueType:fieldText(card,'Type:')
-  });
-  return `claim-profile.html?${params.toString()}`;
 }
 
 function addClaimLink(card){
@@ -90,7 +64,7 @@ function addClaimLink(card){
   const name=card.querySelector('h3')?.textContent?.trim();
   if(!view||!name)return;
   const href=view.getAttribute('href')||'';
-  if(!href||href.startsWith('profile.html')||href.startsWith('claim-profile.html'))return;
+  if(!href||href.startsWith('profile.html')||href.startsWith('claim-profile.html')||href.startsWith('mailto:'))return;
 
   let claim=card.querySelector('.claim-profile-link');
   if(!claim){
@@ -100,8 +74,7 @@ function addClaimLink(card){
   }
 
   const status=statusFor(href);
-  if(status==='unclaimed')claim.href=claimHref(card,view,name);
-  applyStatus(claim,status);
+  applyStatus(claim,status,name,href);
 }
 
 function install(){
@@ -153,7 +126,7 @@ async function loadStatuses(){
   queueInstall();
 }
 
-// Build every legacy claim link immediately. Status checks happen afterward and
+// Build every legacy claim email link immediately. Status checks happen afterward and
 // can no longer block the directory or leave the user staring at a spinner.
 install();
 loadStatuses().catch(error=>console.warn('Could not load legacy profile claim statuses:',error));

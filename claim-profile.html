@@ -14,18 +14,16 @@
     .claim-image{width:78px;height:78px;border-radius:14px;border:1px solid #0ccfbd;object-fit:cover;background:#080808}
     .claim-note{color:#aaa;line-height:1.55}
     .claim-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
-    .claim-actions .auth-button{width:auto!important}
-    .manual-claim-form{display:grid;gap:12px;margin-top:16px;padding-top:16px;border-top:1px solid #333}
-    .manual-claim-form[hidden],#claim-controls[hidden]{display:none!important}
-    .manual-claim-form label{display:grid;gap:6px;font-weight:800;color:#eee}
-    .manual-claim-form input,.manual-claim-form textarea{width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #444;background:#0b0b0b;color:#fff;font:inherit}
-    .manual-claim-form textarea{min-height:100px;resize:vertical}
-    #claim-status a,#claim-status a:visited{color:#0ccfbd!important;font-weight:800;text-decoration:underline;text-underline-offset:3px}
-    #claim-status a:hover,#claim-status a:focus{color:#7ff7ec!important}
+    .claim-actions .auth-button{width:auto!important;min-height:44px}
+    .claim-email-fallback{margin-top:12px;color:#ccc}
+    .claim-email-fallback a{color:#0ccfbd;font-weight:800}
+    @media (max-width:640px){
+      .claim-actions .auth-button{width:100%!important}
+    }
   </style>
 <link rel="canonical" href="https://bandtroductions.com/claim-profile.html">
 <meta property="og:title" content="Claim Profile | BANDtroductions">
-<meta property="og:description" content="Claim Profile on BANDtroductions.">
+<meta property="og:description" content="Email BANDtroductions to claim an existing profile.">
 <meta property="og:url" content="https://bandtroductions.com/claim-profile.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="BANDtroductions">
@@ -36,7 +34,7 @@
 <meta property="og:image:type" content="image/jpeg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Claim Profile | BANDtroductions">
-<meta name="twitter:description" content="Claim Profile on BANDtroductions.">
+<meta name="twitter:description" content="Email BANDtroductions to claim an existing profile.">
 <meta name="twitter:image" content="https://bandtroductions.com/og/profile.jpg">
 <meta name="twitter:image:alt" content="Claim a profile on BANDtroductions">
 </head>
@@ -46,41 +44,55 @@
   <main class="claim-shell">
     <section class="claim-card">
       <p class="profile-meta">PROFILE OWNERSHIP</p>
-      <h1>Claim This Profile</h1>
-      <p class="auth-subtitle">Create or log in using the same email address already associated with the existing profile.</p>
+      <h1>Is this your profile?</h1>
+      <p class="auth-subtitle">Email BANDtroductions to claim this listing. We verify ownership before transferring the profile, so automated claims cannot take over an older page.</p>
 
       <div id="claim-summary" class="claim-summary"></div>
-      <p id="claim-status" class="auth-message">Checking your account…</p>
-
-      <div id="claim-controls" hidden>
-        <p class="claim-note">Your account email matches this legacy profile. Finalizing will securely connect the existing profile to your account.</p>
-        <div class="claim-actions">
-          <button id="claim-button" class="auth-button" type="button">Finalize Claim</button>
-          <a class="auth-button auth-button-secondary" href="javascript:history.back()">Cancel</a>
-        </div>
+      <p class="claim-note">Send the email from an address you check regularly. Include your role and a way for us to confirm you own the band, musician profile, or venue.</p>
+      <div class="claim-actions">
+        <a id="claim-email-button" class="auth-button" href="mailto:info@bandtroductions.com?subject=Claim%20BANDtroductions%20Profile">Is this your profile? Email us</a>
+        <a class="auth-button auth-button-secondary" href="claim-existing-profile.html">Find your listing</a>
       </div>
-
-      <form id="manual-claim-form" class="manual-claim-form" hidden>
-        <p class="claim-note">This older profile does not have a usable claim email on file. Submit a quick ownership request and BANDtroductions will verify it before transferring the profile. Nothing will be overwritten unless the request is approved.</p>
-        <label>
-          Your connection to this profile
-          <input id="claim-role" type="text" maxlength="120" placeholder="Example: band member, manager, venue owner" required>
-        </label>
-        <label>
-          How can we verify you?
-          <textarea id="claim-proof" maxlength="1000" placeholder="Example: official social page, website, booking contact, or another detail only the owner would know" required></textarea>
-        </label>
-        <div class="claim-actions">
-          <button id="manual-claim-button" class="auth-button" type="submit">Submit Claim for Review</button>
-          <a class="auth-button auth-button-secondary" href="javascript:history.back()">Cancel</a>
-        </div>
-      </form>
+      <p class="claim-email-fallback">If your email app does not open, write to <a href="mailto:info@bandtroductions.com">info@bandtroductions.com</a>.</p>
     </section>
   </main>
 
   <div id="global-footer"></div>
-  <script src="global.js?v=20261211c"></script>
-  <script type="module" src="claim-profile.js?v=17"></script>
-  <script type="module" src="claim-email-notification.js?v=2"></script>
+  <script src="global.js?v=20261225a"></script>
+  <script type="module">
+    import { applyClaimEmailLink, CLAIM_CONTACT_EMAIL, cleanProfileName } from './legacy-profile-claim-mailto.js';
+
+    const params = new URLSearchParams(location.search);
+    const profileName = cleanProfileName(params.get('name') || 'Existing Profile');
+    const legacyPage = params.get('page') || '';
+    const imageUrl = params.get('image') || '';
+    const accountType = (params.get('type') || '').toLowerCase();
+    const locationText = params.get('location') || '';
+    const genre = params.get('genre') || '';
+    const instruments = params.get('instruments') || '';
+    const venueType = params.get('venueType') || '';
+    const summary = document.getElementById('claim-summary');
+    const button = document.getElementById('claim-email-button');
+
+    summary.replaceChildren();
+    if (imageUrl) {
+      const image = document.createElement('img');
+      image.className = 'claim-image';
+      image.src = imageUrl;
+      image.alt = `${profileName} profile image`;
+      summary.appendChild(image);
+    }
+    const copy = document.createElement('div');
+    const title = document.createElement('h2');
+    title.textContent = profileName;
+    const meta = document.createElement('p');
+    meta.className = 'approval-meta';
+    meta.textContent = [accountType, locationText, genre || instruments || venueType].filter(Boolean).join(' • ');
+    copy.append(title, meta);
+    summary.appendChild(copy);
+
+    applyClaimEmailLink(button, { name: profileName, page: legacyPage });
+    button.setAttribute('aria-label', `Email ${CLAIM_CONTACT_EMAIL} to claim ${profileName}`);
+  </script>
 </body>
 </html>

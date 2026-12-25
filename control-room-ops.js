@@ -96,7 +96,7 @@ function renderLegacy(){
   const unclaimed=legacyRows.filter(r=>r.status==='unclaimed');qs('#cr-unclaimed-count').textContent=`${unclaimed.length} unclaimed`;
   const visible=unclaimed.filter(r=>(type==='all'||r.type===type)&&(!term||r.search.includes(term))).sort((a,b)=>a.name.localeCompare(b.name));list.replaceChildren();
   if(!visible.length){list.innerHTML='<div class="cr-empty">No unclaimed legacy profiles match those filters.</div>';return}
-  visible.slice(0,100).forEach(r=>{const row=document.createElement('div');row.className='cr-row';const claim=`claim-profile.html?${new URLSearchParams({page:r.page,name:r.name,type:r.type})}`;row.innerHTML=`<div class="cr-row-top"><div class="cr-avatar">${r.image?`<img src="${esc(r.image)}" alt="">`:esc(initials(r.name))}</div><div class="cr-copy"><b>${esc(r.name)}</b><small>${esc(r.type)} · legacy profile</small></div><span class="cr-badge warn">UNCLAIMED</span></div><div class="cr-actions"><a href="${esc(r.page)}">View Legacy Profile</a><a href="${esc(claim)}">Open Claim Link</a></div>`;list.appendChild(row)});
+  visible.slice(0,100).forEach(r=>{const row=document.createElement('div');row.className='cr-row';const claim=`claim-profile.html?${new URLSearchParams({page:r.page,name:r.name,type:r.type})}`;row.innerHTML=`<div class="cr-row-top"><div class="cr-avatar">${r.image?`<img src="${esc(r.image)}" alt="">`:esc(initials(r.name))}</div><div class="cr-copy"><b>${esc(r.name)}</b><small>${esc(r.type)} · legacy profile</small></div><span class="cr-badge warn">UNCLAIMED</span></div><div class="cr-actions"><a href="${esc(r.page)}">View Legacy Profile</a><a href="${esc(claim)}">Open Claim Email Page</a></div>`;list.appendChild(row)});
 }
 
 function renderPosts(){
