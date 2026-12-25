@@ -1,4 +1,4 @@
-export const CLAIM_CONTACT_EMAIL = 'info@bandtroductions.com';
+export const CLAIM_CONTACT_EMAIL = 'bandtroductions@gmail.com';
 export const CLAIM_EMAIL_LABEL = 'Is this your profile? Email us';
 
 export function cleanProfileName(name = '') {
