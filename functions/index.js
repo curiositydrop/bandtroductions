@@ -55,7 +55,7 @@ function subscriptionDocId(endpoint) {
 
 function configureWebPush() {
   webpush.setVapidDetails(
-    'mailto:info@bandtroductions.com',
+    'mailto:bandtroductions@gmail.com',
     VAPID_PUBLIC_KEY.value(),
     VAPID_PRIVATE_KEY.value()
   );

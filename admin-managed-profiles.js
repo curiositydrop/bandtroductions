@@ -36,7 +36,7 @@ async function copyRecoveryClaim(recovery){
   const url=recoveryClaimUrl(recovery);
   try{
     await navigator.clipboard.writeText(url);
-    alert(`Claim link copied. Send it to the owner of ${recovery.profileName}. They must open it while signed into their own account.`);
+    alert(`Claim page copied. Send it to the owner of ${recovery.profileName}. They should email BANDtroductions from that page so ownership can be verified.`);
   }catch{
     prompt(`Copy and send this claim link to the owner of ${recovery.profileName}:`,url);
   }
