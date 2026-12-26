@@ -2,7 +2,7 @@ import {onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/12.16.0/fir
 import {collection,addDoc,doc,getDoc,serverTimestamp} from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js';
 import {ref,uploadBytes} from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-storage.js';
 import {auth,db,storage} from './firebase-dev.js';
-import {sendAdminApprovalEmail} from './admin-approval-email.js?v=20261126-email';
+import {sendAdminApprovalEmail} from './admin-approval-email.js?v=4';
 const form=document.getElementById('stationSubmitForm'),gate=document.getElementById('memberGate'),status=document.getElementById('stationStatus'),send=document.getElementById('stationSend');
 let user=null;
 const nameField=document.getElementById('personName'),bandField=document.getElementById('bandName'),titleField=document.getElementById('stationTitle');

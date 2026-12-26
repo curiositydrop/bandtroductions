@@ -2,8 +2,16 @@
 
 const existing = require('./launch-main');
 const { grantLaunchPartnerAccess } = require('./launch-partner-grant');
+const {
+  sendAdminNotificationEmail,
+  emailAdminOnNewUser,
+  emailAdminOnNewProfile
+} = require('./admin-notify-email');
 
 module.exports = {
   ...existing,
-  grantLaunchPartnerAccess
+  grantLaunchPartnerAccess,
+  sendAdminNotificationEmail,
+  emailAdminOnNewUser,
+  emailAdminOnNewProfile
 };

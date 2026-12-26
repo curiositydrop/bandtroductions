@@ -1,7 +1,7 @@
 import './profile-media-editor.js?v=2';
 import { isUpgradeReturn, safeSameOriginReturn } from './safe-return.js';
 import { createWelcomePost } from './welcome-profile-post.js?v=1';
-import { sendAdminApprovalEmail } from './admin-approval-email.js?v=3';
+import { sendAdminApprovalEmail } from './admin-approval-email.js?v=4';
 import { auth, db, storage } from './firebase-dev.js';
 import { onAuthStateChanged, updateProfile } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js';
 import { doc, getDoc, serverTimestamp, setDoc } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js';
@@ -46,7 +46,7 @@ if(!params.has('adminProfile')){
     if(saved.city!==city||saved.region!==region||saved.country!==country)throw new Error('Your location did not save correctly. Please try again.');
     if(profileData.ownerId===currentUser.uid){await setDoc(doc(db,'users',currentUser.uid),{displayName:profileData.displayName,accountType:profileData.accountType,profileComplete:true,location:profileData.location,city,region,country,updatedAt:serverTimestamp()},{merge:true});}
     await updateProfile(currentUser,{displayName:profileData.displayName,photoURL:imageUrl||currentUser.photoURL||null});
-    if(!existingProfile&&accountType!=='fan'){await sendAdminApprovalEmail({kind:'signup',name:profileData.displayName||'New profile',accountType,submittedBy:currentUser.email||'',details:'New profile saved and is now live (auto-approved).'}).catch(()=>{});}
+    if(!existingProfile){await sendAdminApprovalEmail({kind:'signup',name:profileData.displayName||'New profile',accountType,submittedBy:currentUser.email||'',details:'New profile saved and is now live (auto-approved).'}).catch(()=>{});}
     if(needsApproval&&!wasApproved){
       await sendAdminApprovalEmail({kind:'profile',name:profileData.displayName||'New profile',accountType,submittedBy:currentUser.email||'',details:'Profile saved and waiting in the Control Room approval queue.'});
       location.href='profile-pending.html';
