@@ -8,14 +8,20 @@ const { HttpsError, onCall } = require('firebase-functions/v2/https');
 const { onDocumentCreated } = require('firebase-functions/v2/firestore');
 const {
   ADMIN_EMAIL,
+  ADMIN_NOTIFY_SENDER_NAME,
   ALLOWED_KINDS,
-  buildAdminEmail,
+  adminNotifyRecipients,
+  adminNotifySenderEmail,
+  buildBrevoEmailPayload,
+  isDuplicateSendError,
   profileSignupPayload,
+  sendAdminNotificationWithRetry,
+  sendBrevoTransactionalEmail,
   userSignupPayload
 } = require('./admin-notify-email-core');
 
 const REGION = 'us-central1';
-const GMAIL_APP_PASSWORD = defineSecret('ADMIN_NOTIFY_GMAIL_APP_PASSWORD');
+const BREVO_API_KEY = defineSecret('BREVO_API_KEY');
 const LOG_COLLECTION = 'adminEmailLog';
 
 function db() {
@@ -28,8 +34,24 @@ function requireAuth(request) {
   return request.auth.uid;
 }
 
+function readSecret(secret) {
+  try {
+    return String(secret.value() || '').trim();
+  } catch (_) {
+    return '';
+  }
+}
+
+function brevoApiKey() {
+  return readSecret(BREVO_API_KEY) || String(process.env.BREVO_API_KEY || '').trim();
+}
+
+function gmailAppPassword() {
+  return String(process.env.ADMIN_NOTIFY_GMAIL_APP_PASSWORD || '').trim();
+}
+
 function mailTransport() {
-  const pass = GMAIL_APP_PASSWORD.value();
+  const pass = gmailAppPassword();
   if (!pass) {
     const error = new Error('Admin notification email is not configured.');
     error.code = 'failed-precondition';
@@ -43,6 +65,32 @@ function mailTransport() {
   });
 }
 
+async function sendAdminMailMessage({ message, recipients, replyTo }) {
+  const apiKey = brevoApiKey();
+  if (apiKey) {
+    const payload = buildBrevoEmailPayload({
+      senderEmail: adminNotifySenderEmail(),
+      senderName: ADMIN_NOTIFY_SENDER_NAME,
+      to: recipients,
+      replyTo,
+      subject: message.subject,
+      text: message.text
+    });
+    return sendBrevoTransactionalEmail({ apiKey, payload });
+  }
+
+  const transporter = mailTransport();
+  const senderEmail = adminNotifySenderEmail();
+  await transporter.sendMail({
+    from: `"${ADMIN_NOTIFY_SENDER_NAME}" <${senderEmail}>`,
+    to: recipients.join(', '),
+    replyTo: replyTo || undefined,
+    subject: message.subject,
+    text: message.text
+  });
+  return { ok: true, messageId: '' };
+}
+
 async function claimSendSlot(idempotencyKey, meta) {
   if (!idempotencyKey) return true;
   const ref = db().collection(LOG_COLLECTION).doc(idempotencyKey);
@@ -50,12 +98,12 @@ async function claimSendSlot(idempotencyKey, meta) {
     await ref.create({
       ...meta,
       status: 'sending',
-      to: ADMIN_EMAIL,
+      to: meta.to || adminNotifyRecipients(),
       createdAt: FieldValue.serverTimestamp()
     });
     return true;
   } catch (error) {
-    if (error?.code === 6 || error?.code === 'already-exists') return false;
+    if (isDuplicateSendError(error)) return false;
     throw error;
   }
 }
@@ -68,58 +116,26 @@ async function markSendResult(idempotencyKey, patch) {
   }, { merge: true }).catch(() => {});
 }
 
-async function sendAdminMail(input, { source = 'callable', uid = '' } = {}) {
-  const message = buildAdminEmail(input);
-  const idempotencyKey = String(input.idempotencyKey || '').trim().slice(0, 180);
-  const claimed = await claimSendSlot(idempotencyKey, {
-    kind: message.kind,
-    source,
-    uid,
-    subject: message.subject
-  });
-  if (!claimed) return { ok: true, duplicate: true, to: ADMIN_EMAIL };
-
-  try {
-    const transporter = mailTransport();
-    await transporter.sendMail({
-      from: `"BANDtroductions" <${ADMIN_EMAIL}>`,
-      to: ADMIN_EMAIL,
-      replyTo: input.submittedBy && /@/.test(input.submittedBy) ? String(input.submittedBy).slice(0, 200) : undefined,
-      subject: message.subject,
-      text: message.text
-    });
-    await markSendResult(idempotencyKey, { status: 'sent', detail: 'ok' });
-    return { ok: true, duplicate: false, to: ADMIN_EMAIL };
-  } catch (error) {
-    await markSendResult(idempotencyKey, {
-      status: 'failed',
-      detail: String(error?.message || error).slice(0, 240)
-    });
-    if (idempotencyKey) {
-      await db().collection(LOG_COLLECTION).doc(idempotencyKey).delete().catch(() => {});
-    }
-    throw error;
-  }
+async function deleteSendSlot(idempotencyKey) {
+  if (!idempotencyKey) return;
+  await db().collection(LOG_COLLECTION).doc(idempotencyKey).delete().catch(() => {});
 }
 
-async function sendWithRetry(input, options) {
-  try {
-    return await sendAdminMail(input, options);
-  } catch (firstError) {
-    await new Promise(resolve => setTimeout(resolve, 800));
-    try {
-      return await sendAdminMail(input, options);
-    } catch (secondError) {
-      secondError.cause = firstError;
-      throw secondError;
-    }
-  }
+async function sendAdminMail(input, { source = 'callable', uid = '' } = {}) {
+  return sendAdminNotificationWithRetry(input, {
+    source,
+    uid,
+    claimSendSlot,
+    markSendResult,
+    deleteSendSlot,
+    sendMail: sendAdminMailMessage
+  });
 }
 
 exports.sendAdminNotificationEmail = onCall(
   {
     region: REGION,
-    secrets: [GMAIL_APP_PASSWORD],
+    secrets: [BREVO_API_KEY],
     maxInstances: 10
   },
   async request => {
@@ -135,7 +151,7 @@ exports.sendAdminNotificationEmail = onCall(
     }
 
     try {
-      return await sendWithRetry(payload, { source: 'callable', uid });
+      return await sendAdminMail(payload, { source: 'callable', uid });
     } catch (error) {
       console.error('Admin notification email failed', kind, uid, error);
       throw new HttpsError('unavailable', 'The admin notification email could not be sent.');
@@ -147,13 +163,13 @@ exports.emailAdminOnNewUser = onDocumentCreated(
   {
     document: 'users/{userId}',
     region: REGION,
-    secrets: [GMAIL_APP_PASSWORD]
+    secrets: [BREVO_API_KEY]
   },
   async event => {
     const uid = event.params.userId;
     const user = event.data?.data() || {};
     try {
-      await sendWithRetry(userSignupPayload(uid, user), { source: 'user-created', uid });
+      await sendAdminMail(userSignupPayload(uid, user), { source: 'user-created', uid });
     } catch (error) {
       console.error('Signup email on user create failed', uid, error);
     }
@@ -164,7 +180,7 @@ exports.emailAdminOnNewProfile = onDocumentCreated(
   {
     document: 'profiles/{profileId}',
     region: REGION,
-    secrets: [GMAIL_APP_PASSWORD]
+    secrets: [BREVO_API_KEY]
   },
   async event => {
     const profileId = event.params.profileId;
@@ -178,11 +194,11 @@ exports.emailAdminOnNewProfile = onDocumentCreated(
       console.warn('Could not load user for signup email', ownerId, error);
     }
     try {
-      await sendWithRetry(profileSignupPayload(profileId, profile, user), { source: 'profile-created', uid: ownerId });
+      await sendAdminMail(profileSignupPayload(profileId, profile, user), { source: 'profile-created', uid: ownerId });
     } catch (error) {
       console.error('Signup email on profile create failed', profileId, error);
     }
   }
 );
 
-exports._private = { sendAdminMail, sendWithRetry };
+exports._private = { sendAdminMail, sendAdminMailMessage, claimSendSlot };

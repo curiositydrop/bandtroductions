@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import {
   resolveAdminRecipients,
   adminNoticeId,
@@ -11,6 +12,15 @@ import {
   deliverAdminNotices
 } from '../admin-notify-core.mjs';
 import { sendAdminApprovalEmail } from '../admin-approval-email.js';
+
+const require = createRequire(import.meta.url);
+const {
+  adminNotifyRecipients,
+  buildAdminEmail,
+  buildBrevoEmailPayload,
+  deliverAdminNotification,
+  sendBrevoTransactionalEmail
+} = require('../functions/admin-notify-email-core.js');
 
 const admins = [
   { id: 'profile-mike', ownerId: 'uid-mike' },
@@ -269,5 +279,73 @@ assert.equal(stationMail.call.body.submitterEmail, 'band@example.com');
 const sparseStation = await captureEmail({ kind: 'station-id', band: 'Night Shift', title: '  ', type: 'Station ID', submitterEmail: '' });
 assert.equal(sparseStation.call.body.band, 'Night Shift');
 assert.equal(sparseStation.call.body.type, 'Station ID');
+
+assert.deepEqual(adminNotifyRecipients(), ['bandtroductions@gmail.com', 'mbergeron79@gmail.com']);
+const builtMail = buildAdminEmail({ kind: 'signup', name: 'Test Act', submittedBy: 'fan@example.com' });
+assert.deepEqual(builtMail.to, ['bandtroductions@gmail.com', 'mbergeron79@gmail.com']);
+const brevoPayload = buildBrevoEmailPayload({
+  to: builtMail.to,
+  replyTo: 'fan@example.com',
+  subject: builtMail.subject,
+  text: builtMail.text
+});
+assert.equal(brevoPayload.sender.email, 'bandtroductions@gmail.com');
+assert.equal(brevoPayload.sender.name, 'BANDtroductions');
+assert.deepEqual(brevoPayload.to.map(item => item.email), ['bandtroductions@gmail.com', 'mbergeron79@gmail.com']);
+assert.equal(brevoPayload.replyTo.email, 'fan@example.com');
+assert.equal(brevoPayload.subject, builtMail.subject);
+assert.equal(brevoPayload.textContent, builtMail.text);
+
+const brevoCalls = [];
+const brevoResult = await sendBrevoTransactionalEmail({
+  apiKey: 'brevo-test-key',
+  payload: brevoPayload,
+  fetchImpl: async (url, init) => {
+    brevoCalls.push({ url, init });
+    return { ok: true, status: 201, text: async () => '{"messageId":"brevo-1"}' };
+  }
+});
+assert.equal(brevoResult.messageId, 'brevo-1');
+assert.equal(brevoCalls[0].url, 'https://api.brevo.com/v3/smtp/email');
+assert.equal(brevoCalls[0].init.headers['api-key'], 'brevo-test-key');
+
+await assert.rejects(
+  () => sendBrevoTransactionalEmail({
+    apiKey: 'brevo-test-key',
+    payload: brevoPayload,
+    fetchImpl: async () => ({ ok: false, status: 503, text: async () => 'unavailable' })
+  }),
+  /Brevo send failed \(503\)/
+);
+
+const deliverySlots = new Map();
+const deliverySends = [];
+const deliveryOptions = {
+  claimSendSlot: async (key, meta) => {
+    if (deliverySlots.has(key)) return false;
+    deliverySlots.set(key, meta);
+    return true;
+  },
+  markSendResult: async (key, patch) => {
+    deliverySlots.set(key, { ...(deliverySlots.get(key) || {}), ...patch });
+  },
+  deleteSendSlot: async key => { deliverySlots.delete(key); },
+  sendMail: async payload => {
+    deliverySends.push(payload);
+    return { ok: true, messageId: 'sent-1' };
+  }
+};
+const delivered = await deliverAdminNotification({ kind: 'signup', name: 'Test Act', idempotencyKey: 'signup-uid-new' }, deliveryOptions);
+assert.equal(delivered.duplicate, false);
+assert.deepEqual(delivered.to, ['bandtroductions@gmail.com', 'mbergeron79@gmail.com']);
+assert.equal(deliverySends.length, 1);
+const deliveredAgain = await deliverAdminNotification({ kind: 'signup', name: 'Test Act', idempotencyKey: 'signup-uid-new' }, deliveryOptions);
+assert.equal(deliveredAgain.duplicate, true);
+assert.equal(deliverySends.length, 1);
+
+const functionSource = fs.readFileSync(new URL('../functions/admin-notify-email.js', import.meta.url), 'utf8');
+assert.match(functionSource, /defineSecret\('BREVO_API_KEY'\)/);
+assert.doesNotMatch(functionSource, /defineSecret\('ADMIN_NOTIFY_GMAIL_APP_PASSWORD'\)/);
+assert.equal((functionSource.match(/secrets:\s*\[BREVO_API_KEY\]/g) || []).length, 3);
 
 console.log('PASS admin notice recipients, idempotency, links, permission failures, upload gates, and approval emails');
