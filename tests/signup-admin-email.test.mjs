@@ -1,15 +1,90 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import { ADMIN_EMAIL, buildSignupEmailBody, postSignupEmail, startSignupEmail } from '../signup-admin-email.js';
 
-test('signup emails go to the BANDtroductions Gmail inbox', () => {
+const require = createRequire(import.meta.url);
+const {
+  adminNotifyRecipients,
+  buildAdminEmail,
+  buildBrevoEmailPayload,
+  deliverAdminNotification,
+  sendBrevoTransactionalEmail
+} = require('../functions/admin-notify-email-core.js');
+
+test('signup emails go to both BANDtroductions admin inboxes', () => {
   assert.equal(ADMIN_EMAIL, 'bandtroductions@gmail.com');
+  assert.deepEqual(adminNotifyRecipients(), ['bandtroductions@gmail.com', 'mbergeron79@gmail.com']);
   const body = buildSignupEmailBody({ name: 'Noise Traya', accountType: 'musician', submittedBy: 'a@b.co', details: 'New musician account.', heardAbout: 'Other', heardAboutOther: 'a friend' });
   assert.equal(body.kind, 'signup');
   assert.equal(body.name, 'Noise Traya');
   assert.equal(body.heardAbout, 'Other');
   assert.equal(body.heardAboutOther, 'a friend');
+  const mail = buildAdminEmail({ ...body, kind: 'signup' });
+  assert.deepEqual(mail.to, ['bandtroductions@gmail.com', 'mbergeron79@gmail.com']);
+});
+
+test('signup Brevo payload includes both recipients and reports send errors', async () => {
+  const mail = buildAdminEmail({ kind: 'signup', name: 'Noise Traya', submittedBy: 'a@b.co' });
+  const payload = buildBrevoEmailPayload({
+    to: mail.to,
+    replyTo: 'a@b.co',
+    subject: mail.subject,
+    text: mail.text
+  });
+  assert.deepEqual(payload.sender, { name: 'BANDtroductions', email: 'bandtroductions@gmail.com' });
+  assert.deepEqual(payload.to, [
+    { email: 'bandtroductions@gmail.com' },
+    { email: 'mbergeron79@gmail.com' }
+  ]);
+  assert.equal(payload.replyTo.email, 'a@b.co');
+  assert.equal(payload.textContent, mail.text);
+
+  const sent = await sendBrevoTransactionalEmail({
+    apiKey: 'signup-key',
+    payload,
+    fetchImpl: async (url, init) => {
+      assert.equal(url, 'https://api.brevo.com/v3/smtp/email');
+      assert.equal(init.headers['api-key'], 'signup-key');
+      assert.equal(JSON.parse(init.body).to.length, 2);
+      return { ok: true, status: 201, text: async () => '{"messageId":"signup-1"}' };
+    }
+  });
+  assert.equal(sent.messageId, 'signup-1');
+
+  await assert.rejects(
+    () => sendBrevoTransactionalEmail({
+      apiKey: 'signup-key',
+      payload,
+      fetchImpl: async () => ({ ok: false, status: 400, text: async () => 'invalid sender' })
+    }),
+    /Brevo send failed \(400\)/
+  );
+});
+
+test('signup server delivery sends once per account', async () => {
+  const slots = new Map();
+  const sends = [];
+  const options = {
+    claimSendSlot: async key => {
+      if (slots.has(key)) return false;
+      slots.set(key, true);
+      return true;
+    },
+    markSendResult: async () => {},
+    deleteSendSlot: async key => { slots.delete(key); },
+    sendMail: async payload => {
+      sends.push(payload);
+      return { ok: true };
+    }
+  };
+  const first = await deliverAdminNotification({ kind: 'signup', name: 'Noise Traya', idempotencyKey: 'signup-uid-noise' }, options);
+  const second = await deliverAdminNotification({ kind: 'signup', name: 'Noise Traya', idempotencyKey: 'signup-uid-noise' }, options);
+  assert.equal(first.duplicate, false);
+  assert.equal(second.duplicate, true);
+  assert.equal(sends.length, 1);
+  assert.deepEqual(sends[0].recipients, ['bandtroductions@gmail.com', 'mbergeron79@gmail.com']);
 });
 
 test('postSignupEmail uses the server deliverer and never throws', async () => {
@@ -112,4 +187,8 @@ test('client mail modules no longer call FormSubmit', () => {
   const client = fs.readFileSync(new URL('../admin-notify-email-client.js', import.meta.url), 'utf8');
   assert.match(client, /sendAdminNotificationEmail/);
   assert.match(client, /bandtroductions@gmail\.com/);
+  const functionsSource = fs.readFileSync(new URL('../functions/admin-notify-email.js', import.meta.url), 'utf8');
+  assert.match(functionsSource, /defineSecret\('BREVO_API_KEY'\)/);
+  assert.doesNotMatch(functionsSource, /defineSecret\('ADMIN_NOTIFY_GMAIL_APP_PASSWORD'\)/);
+  assert.equal((functionsSource.match(/secrets:\s*\[BREVO_API_KEY\]/g) || []).length, 3);
 });
