@@ -2,7 +2,7 @@ import { auth, db, storage } from './firebase-dev.js';
 import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js';
 import { addDoc, collection, doc, getDoc, getDocs, query, serverTimestamp, where } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js';
 import { getDownloadURL, ref, uploadBytesResumable } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-storage.js';
-import { sendAdminApprovalEmail } from './admin-approval-email.js?v=3';
+import { sendAdminApprovalEmail } from './admin-approval-email.js?v=4';
 
 const gate=document.getElementById('memberGate');
 const area=document.getElementById('submissionArea');

@@ -287,12 +287,12 @@
   </main>
 
   <div id="global-footer"></div>
-  <script src="global.js?v=20261225a"></script>
+  <script src="global.js?v=20261226-email"></script>
   <script type="module">
     import { auth, db } from './firebase-dev.js';
     import { isUpgradeReturn, safeSameOriginReturn } from './safe-return.js';
     import { currentOffer } from './bt-offer.js?v=20261211-vip';
-    import { startSignupEmail } from './signup-admin-email.js?v=1';
+    import { startSignupEmail } from './signup-admin-email.js?v=2';
     import { createWelcomePost } from './welcome-profile-post.js?v=2';
     import { notifySiteAdmins, signupNoticeMessage } from './admin-notify.js?v=2';
     import { createUserWithEmailAndPassword, sendEmailVerification, updateProfile } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js';
@@ -424,10 +424,10 @@
     }
 
     function notifyAdminOfSignup(payload, uid) {
-      // FormSubmit can hang (including HTTP 522) or answer 200 with success:false. startSignupEmail
-      // reads the real answer, retries once on a clear failure, and never aborts a slow request.
-      // The outcome is saved on the member's own users/{uid} doc (adminSignupEmail) so a missed
-      // email is visible instead of silent. Signup itself never fails because of this.
+      // The browser no longer posts to FormSubmit. startSignupEmail asks the Firebase
+      // function to email bandtroductions@gmail.com, retries once on a clear failure,
+      // and records the outcome on users/{uid}.adminSignupEmail. A Firestore trigger
+      // is the backup if this call never finishes. Signup itself never fails because of this.
       return startSignupEmail(payload, {
         record: entry => updateDoc(doc(db, 'users', uid), {
           adminSignupEmail: { ...entry, at: new Date(entry.at).toISOString() }
@@ -435,7 +435,7 @@
       });
     }
 
-    async function waitForAdminSignupEmail(adminEmail, timeoutMs = 10000) {
+    async function waitForAdminSignupEmail(adminEmail, timeoutMs = 4000) {
       if (!adminEmail?.promise) return;
       const remaining = Math.max(0, timeoutMs - (Date.now() - adminEmail.started));
       if (!remaining) return;

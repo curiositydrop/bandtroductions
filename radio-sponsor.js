@@ -1,7 +1,7 @@
 import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-app.js';
 import { getDatabase, ref as dbRef, push } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-database.js';
 import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-storage.js';
-import { sendAdminApprovalEmail } from './admin-approval-email.js?v=3';
+import { sendAdminApprovalEmail } from './admin-approval-email.js?v=4';
 
 const firebaseConfig={
   apiKey:'AIzaSyApLiiJsKTw1Fp8J3aQatMqiSZoP_6EycE',

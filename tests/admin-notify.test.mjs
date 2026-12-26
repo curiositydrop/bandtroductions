@@ -186,13 +186,11 @@ assertApprovalEmailNotAwaited(stationId, 'station-id');
 assert.ok(stationId.indexOf("collection(db,'radioStationIdSubmissions')") < stationId.indexOf("kind:'station-id'"));
 assert.match(stationId, /status:'pending'/);
 
-const FORM_ENDPOINT = 'https://formsubmit.co/ajax/mbergeron79%40gmail.com';
-
-async function captureEmail(payload, response = { ok: true, status: 200 }) {
+async function captureEmail(payload, response = { ok: true }) {
   const calls = [];
-  const previous = globalThis.fetch;
-  globalThis.fetch = async (url, options) => {
-    calls.push({ url, options, body: JSON.parse(options.body) });
+  const previous = globalThis.__deliverAdminEmail;
+  globalThis.__deliverAdminEmail = async data => {
+    calls.push({ body: data });
     if (response instanceof Error) throw response;
     return response;
   };
@@ -202,28 +200,22 @@ async function captureEmail(payload, response = { ok: true, status: 200 }) {
     const result = await started;
     return { result, call: calls[0], calls };
   } finally {
-    globalThis.fetch = previous;
+    globalThis.__deliverAdminEmail = previous;
   }
 }
 
 const signupMail = await captureEmail({ kind: 'signup', name: 'Test Act', accountType: 'band', submittedBy: 'fan@example.com', details: 'New profile saved and is now live (auto-approved).' });
 assert.equal(signupMail.result, true);
-assert.equal(signupMail.call.url, FORM_ENDPOINT);
-assert.equal(signupMail.call.options.method, 'POST');
-assert.equal(signupMail.call.options.headers['Content-Type'], 'application/json');
-assert.equal(signupMail.call.body._template, 'table');
-assert.equal(signupMail.call.body._captcha, 'false');
-assert.equal(signupMail.call.body._subject, 'BANDtroductions new account: Test Act');
+assert.equal(signupMail.call.body.kind, 'signup');
 assert.equal(signupMail.call.body.name, 'Test Act');
 assert.equal(signupMail.call.body.accountType, 'band');
 assert.equal(signupMail.call.body.submittedBy, 'fan@example.com');
-assert.match(signupMail.call.body.message, /A new BANDtroductions account was created\./);
-assert.match(signupMail.call.body.message, /Review BANDtroductions admin: https:\/\/bandtroductions\.com\/admin\.html/);
+assert.equal(signupMail.call.body.details, 'New profile saved and is now live (auto-approved).');
 assert.equal(signupMail.call.body.Band, undefined);
 
 const auditionMail = await captureEmail({ kind: 'audition', name: 'Night Shift', accountType: 'band', submittedBy: 'band@example.com', details: 'Looking for guitar.' });
-assert.equal(auditionMail.call.body._subject, 'BANDtroductions Audition Room approval: Night Shift');
-assert.match(auditionMail.call.body.message, /https:\/\/bandtroductions\.com\/admin-auditions\.html/);
+assert.equal(auditionMail.call.body.kind, 'audition');
+assert.equal(auditionMail.call.body.name, 'Night Shift');
 
 for (const [btvType, label] of [['video', 'Music Video'], ['interview', 'Band Interview'], ['live', 'Live Set']]) {
   const mailed = await captureEmail({
@@ -236,86 +228,46 @@ for (const [btvType, label] of [['video', 'Music Video'], ['interview', 'Band In
   });
   assert.equal(mailed.result, true);
   assert.equal(mailed.calls.length, 1);
-  assert.equal(mailed.call.url, FORM_ENDPOINT);
-  assert.equal(mailed.call.body._subject, 'BANDtroductions BTV approval needed: Night Shift');
-  assert.equal(mailed.call.body._template, 'table');
-  assert.equal(mailed.call.body._captcha, 'false');
-  assert.equal(mailed.call.body.Band, 'Night Shift');
-  assert.equal(mailed.call.body.Title, 'Alley Light');
-  assert.equal(mailed.call.body.Type, label);
-  assert.equal(mailed.call.body['Video link'], 'https://youtu.be/abcdefghijk');
-  assert.equal(mailed.call.body['Submitter email'], 'band@example.com');
-  assert.equal(mailed.call.body.name, undefined);
-  assert.equal(mailed.call.body.accountType, undefined);
-  assert.equal(mailed.call.body.submittedBy, undefined);
-  assert.match(mailed.call.body.message, /A new BTV video is waiting for approval\./);
-  assert.match(mailed.call.body.message, new RegExp(`Type: ${label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
-  assert.match(mailed.call.body.message, /Review BANDtroductions admin: https:\/\/bandtroductions\.com\/btv\.html#btv-admin/);
+  assert.equal(mailed.call.body.kind, 'btv');
+  assert.equal(mailed.call.body.band, 'Night Shift');
+  assert.equal(mailed.call.body.title, 'Alley Light');
+  assert.equal(mailed.call.body.btvType, btvType);
+  assert.equal(mailed.call.body.videoUrl, 'https://youtu.be/abcdefghijk');
+  assert.equal(mailed.call.body.submitterEmail, 'band@example.com');
 }
 
 const partialBtv = await captureEmail({ kind: 'btv', band: 'Night Shift', title: '  ', btvType: 'video', videoUrl: '', submitterEmail: '' });
-assert.equal(partialBtv.call.body.Band, 'Night Shift');
-assert.equal(partialBtv.call.body.Type, 'Music Video');
-assert.equal(partialBtv.call.body.Title, undefined);
-assert.equal(partialBtv.call.body['Video link'], undefined);
-assert.equal(partialBtv.call.body['Submitter email'], undefined);
-assert.doesNotMatch(partialBtv.call.body.message, /Title:/);
-assert.doesNotMatch(partialBtv.call.body.message, /Video link:/);
-assert.doesNotMatch(partialBtv.call.body.message, /Submitter email:/);
+assert.equal(partialBtv.call.body.band, 'Night Shift');
+assert.equal(partialBtv.call.body.btvType, 'video');
 
 const songMail = await captureEmail({ kind: 'radio-song', band: 'Night Shift', title: 'Alley Light', genre: 'Metal', submitter: 'band@example.com' });
 assert.equal(songMail.result, true);
-assert.equal(songMail.call.url, FORM_ENDPOINT);
-assert.equal(songMail.call.body._subject, 'BANDtroductions radio song approval needed: Night Shift - Alley Light');
-assert.equal(songMail.call.body._template, 'table');
-assert.equal(songMail.call.body._captcha, 'false');
-assert.equal(songMail.call.body.Band, 'Night Shift');
-assert.equal(songMail.call.body.Title, 'Alley Light');
-assert.equal(songMail.call.body.Genre, 'Metal');
-assert.equal(songMail.call.body.Submitter, 'band@example.com');
-assert.equal(songMail.call.body.name, undefined);
-assert.equal(songMail.call.body['Video link'], undefined);
-assert.match(songMail.call.body.message, /A new radio song is waiting for approval\./);
-assert.match(songMail.call.body.message, /Review BANDtroductions admin: https:\/\/bandtroductions\.com\/admin\.html/);
-assert.doesNotMatch(songMail.call.body.message, /btv\.html/);
+assert.equal(songMail.call.body.kind, 'radio-song');
+assert.equal(songMail.call.body.band, 'Night Shift');
+assert.equal(songMail.call.body.title, 'Alley Light');
+assert.equal(songMail.call.body.genre, 'Metal');
+assert.equal(songMail.call.body.submitter, 'band@example.com');
 
 const sparseSong = await captureEmail({ kind: 'radio-song', band: 'Night Shift', title: 'Alley Light', genre: '', submitter: '   ' });
-assert.equal(sparseSong.call.body.Genre, undefined);
-assert.equal(sparseSong.call.body.Submitter, undefined);
-assert.match(sparseSong.call.body.message, /Band: Night Shift/);
-assert.match(sparseSong.call.body.message, /Title: Alley Light/);
-assert.doesNotMatch(sparseSong.call.body.message, /Genre:/);
-assert.doesNotMatch(sparseSong.call.body.message, /Submitter:/);
+assert.equal(sparseSong.call.body.genre, '');
+assert.equal(sparseSong.call.body.submitter, '   ');
 
 const failed = await captureEmail({ kind: 'btv', band: 'Night Shift', title: 'Alley Light', btvType: 'video' }, new Error('network down'));
 assert.equal(failed.result, false);
 assert.equal(failed.calls.length, 1);
 
-const rejected = await captureEmail({ kind: 'radio-song', band: 'Night Shift', title: 'Alley Light' }, { ok: false, status: 522 });
+const rejected = await captureEmail({ kind: 'radio-song', band: 'Night Shift', title: 'Alley Light' }, { ok: false });
 assert.equal(rejected.result, false);
 
 const stationMail = await captureEmail({ kind: 'station-id', band: 'Night Shift', title: 'Station ID - Mike - Night Shift', type: 'Station ID', submitterEmail: 'band@example.com' });
 assert.equal(stationMail.result, true);
-assert.equal(stationMail.call.url, FORM_ENDPOINT);
-assert.equal(stationMail.call.body._subject, 'BANDtroductions station ID approval needed: Night Shift - Station ID - Mike - Night Shift');
-assert.equal(stationMail.call.body._template, 'table');
-assert.equal(stationMail.call.body._captcha, 'false');
-assert.equal(stationMail.call.body.Band, 'Night Shift');
-assert.equal(stationMail.call.body.Title, 'Station ID - Mike - Night Shift');
-assert.equal(stationMail.call.body.Type, 'Station ID');
-assert.equal(stationMail.call.body['Submitter email'], 'band@example.com');
-assert.equal(stationMail.call.body.Genre, undefined);
-assert.match(stationMail.call.body.message, /A new radio station ID is waiting for approval\./);
-assert.match(stationMail.call.body.message, /Review BANDtroductions admin: https:\/\/bandtroductions\.com\/admin\.html/);
-assert.doesNotMatch(stationMail.call.body.message, /btv\.html/);
+assert.equal(stationMail.call.body.kind, 'station-id');
+assert.equal(stationMail.call.body.band, 'Night Shift');
+assert.equal(stationMail.call.body.title, 'Station ID - Mike - Night Shift');
+assert.equal(stationMail.call.body.submitterEmail, 'band@example.com');
 
 const sparseStation = await captureEmail({ kind: 'station-id', band: 'Night Shift', title: '  ', type: 'Station ID', submitterEmail: '' });
-assert.equal(sparseStation.call.body.Band, 'Night Shift');
-assert.equal(sparseStation.call.body.Type, 'Station ID');
-assert.equal(sparseStation.call.body.Title, undefined);
-assert.equal(sparseStation.call.body['Submitter email'], undefined);
-assert.equal(sparseStation.call.body._subject, 'BANDtroductions station ID approval needed: Night Shift');
-assert.doesNotMatch(sparseStation.call.body.message, /Title:/);
-assert.doesNotMatch(sparseStation.call.body.message, /Submitter email:/);
+assert.equal(sparseStation.call.body.band, 'Night Shift');
+assert.equal(sparseStation.call.body.type, 'Station ID');
 
 console.log('PASS admin notice recipients, idempotency, links, permission failures, upload gates, and approval emails');

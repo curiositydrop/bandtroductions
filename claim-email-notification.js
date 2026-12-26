@@ -1,5 +1,5 @@
 import { auth } from './firebase-dev.js';
-import { sendAdminApprovalEmail } from './admin-approval-email.js?v=2';
+import { sendAdminApprovalEmail } from './admin-approval-email.js?v=4';
 
 const status = document.getElementById('claim-status');
 let notificationSent = false;
