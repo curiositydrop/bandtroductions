@@ -2,13 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PROMO_CHECKOUT_URL, PROMO_DEADLINE_MS, STANDARD_CHECKOUT_URL, checkoutParams, currentOffer, isPreviewHost } from '../bt-offer.js';
 
-const live = { hostname: 'bandtroductions.com', search: '?bt_now=2027-01-01T00:00:01-05:00' };
-const preview = { hostname: 'upgrade-path--bandtroductions-dev.web.app', search: '?bt_now=2027-01-01T00:00:01-05:00' };
-const local = { hostname: '127.0.0.1', search: '?bt_now=2027-01-01T00:00:01-05:00' };
+const live = { hostname: 'bandtroductions.com', search: '?bt_now=2027-01-04T00:00:01-05:00' };
+const preview = { hostname: 'upgrade-path--bandtroductions-dev.web.app', search: '?bt_now=2027-01-04T00:00:01-05:00' };
+const local = { hostname: '127.0.0.1', search: '?bt_now=2027-01-04T00:00:01-05:00' };
 
-test('promo is on through the last second of 2026 ET and off on January 1', () => {
-  const lastSecond = currentOffer(new Date('2026-12-31T23:59:59-05:00'), { hostname: 'bandtroductions.com', search: '' });
-  const nextSecond = currentOffer(new Date('2027-01-01T00:00:00-05:00'), { hostname: 'bandtroductions.com', search: '' });
+test('promo is on through the last second of January 3, 2027 ET and off on January 4', () => {
+  const lastSecond = currentOffer(new Date('2027-01-03T23:59:59-05:00'), { hostname: 'bandtroductions.com', search: '' });
+  const nextSecond = currentOffer(new Date('2027-01-04T00:00:00-05:00'), { hostname: 'bandtroductions.com', search: '' });
   assert.equal(lastSecond.promo, true);
   assert.equal(lastSecond.checkoutUrl, PROMO_CHECKOUT_URL);
   assert.equal(lastSecond.checkoutUrl, 'https://buy.stripe.com/dRmbIU1BYekifzP2if6oo0f');
@@ -27,7 +27,8 @@ test('promo is on through the last second of 2026 ET and off on January 1', () =
   assert.equal(/free|activation fee/i.test(nextSecond.short), false);
   assert.equal(checkoutParams(nextSecond).plan, 'website-merch');
   assert.equal(checkoutParams(nextSecond).value, 15);
-  assert.equal(PROMO_DEADLINE_MS, Date.parse('2026-12-31T23:59:59-05:00'));
+  assert.equal(PROMO_DEADLINE_MS, Date.parse('2027-01-03T23:59:59-05:00'));
+  assert.equal(lastSecond.ends, 'Offer ends January 3, 2027.');
 });
 
 test('bt_now is ignored on the live host and honored on preview and localhost', () => {

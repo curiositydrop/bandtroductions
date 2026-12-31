@@ -302,7 +302,7 @@ async function overflow(page) {
       const standard = await openPhone(browser, base, prepare);
       const standardEvents = [];
       await standard.page.exposeFunction('__recordCheckout', (name, params) => { standardEvents.push({ name, params }); });
-      await standard.page.goto(`${base}/plans.html?bt_now=2027-01-01T00:00:01-05:00`, { waitUntil: 'domcontentloaded' });
+      await standard.page.goto(`${base}/plans.html?bt_now=2027-01-04T00:00:01-05:00`, { waitUntil: 'domcontentloaded' });
       await standard.page.waitForFunction(() => document.documentElement.dataset.upgradeState === 'eligible');
       const standardPlans = await standard.page.locator('#launch-offer').innerText();
       assert.match(standardPlans, /\$15\/month\. Cancel anytime\./);
@@ -333,7 +333,7 @@ async function overflow(page) {
       await standard.context.close();
 
       const merchAfter = await openPhone(browser, base);
-      await merchAfter.page.goto(`${base}/merch.html?bt_now=2027-01-01T00:00:01-05:00`, { waitUntil: 'domcontentloaded' });
+      await merchAfter.page.goto(`${base}/merch.html?bt_now=2027-01-04T00:00:01-05:00`, { waitUntil: 'domcontentloaded' });
       await merchAfter.page.waitForFunction(() => document.getElementById('merch-offer-detail').textContent.includes('Cancel anytime'));
       const merchDetail = await merchAfter.page.locator('#merch-offer-detail').innerText();
       assert.equal(merchDetail, '$15/month. Cancel anytime.');
