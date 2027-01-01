@@ -58,8 +58,10 @@ test('community rules copy includes the no-promo line and sponsor pointer', () =
   assert.match(COMMUNITY_RULES_PROMO_LINE, /not a place to promote a business or services/);
   assert.match(COMMUNITY_RULES_PROMO_LINE, /Become a BANDtroductions sponsor/);
   assert.equal(read('faq.html').includes(COMMUNITY_RULES_PROMO_LINE), true);
-  assert.equal(read('signup.html').includes('BANDtroductions is not a place to promote a business or services to members. Accounts that do will be removed.'), true);
-  assert.equal(read('signup.html').includes('Become a BANDtroductions sponsor'), true);
+  const signup = read('signup.html');
+  assert.equal(signup.includes('signup-rules-note'), false);
+  assert.equal(signup.split('Become a BANDtroductions sponsor').length - 1, 2);
+  assert.equal(signup.includes(NO_PROMO_CHECKBOX_TEXT), true);
 });
 
 test('legacy create-profile page no longer posts to FormSubmit', () => {
