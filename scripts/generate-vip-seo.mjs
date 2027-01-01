@@ -119,7 +119,11 @@ function absolutizePilotHtml(html) {
     .replace(/from '\.\//g, "from '/")
     .replace(/import\('\.\//g, "import('/")
     .replace(/'epk\.html\?/g, "'/epk.html?")
-    .replace(/'links\.html\?/g, "'/links.html?");
+    .replace(/'links\.html\?/g, "'/links.html?")
+    .replace(/(['"])bt-wide-crowd\.jpg\1/g, "'/bt-wide-crowd.jpg'")
+    .replace(/(['"])assets\//g, "$1/assets/")
+    .replace(/(['"])5C9409EE-59F6-4151-9624-2998D7DDF2D0\.png\1/g, "'/5C9409EE-59F6-4151-9624-2998D7DDF2D0.png'")
+    .replace(/(['"])(radio|login|profile|profile-setup|merch|plans|support)\.html/g, "$1/$2.html");
 }
 
 function renderPage(profile, extras) {

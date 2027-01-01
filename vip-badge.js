@@ -1,7 +1,7 @@
 import { websiteMerchAccess } from './botw-comp-access.mjs';
 
-export const VIP_BADGE_PNG = 'assets/vip-profile-badge.png?v=20261211b';
-export const VIP_BADGE_WEBP = 'assets/vip-profile-badge.webp?v=20261211b';
+export const VIP_BADGE_PNG = '/assets/vip-profile-badge.png?v=20261211b';
+export const VIP_BADGE_WEBP = '/assets/vip-profile-badge.webp?v=20261211b';
 
 const VIP_BADGE_CSS = `
 .bt-vip-badge{display:inline-block;width:84px;max-width:100%;margin:0;padding:0;line-height:0;vertical-align:middle;background:transparent!important;border:0!important;box-shadow:none!important}

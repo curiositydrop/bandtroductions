@@ -5,7 +5,7 @@ import { ref, uploadBytes, getDownloadURL } from 'https://www.gstatic.com/fireba
 import { notifySiteAdmins, songNoticeMessage } from './admin-notify.js?v=2';
 import { sendAdminApprovalEmail } from './admin-approval-email.js?v=4';
 
-const RADIO_LOGO='5C9409EE-59F6-4151-9624-2998D7DDF2D0.png';
+const RADIO_LOGO='/5C9409EE-59F6-4151-9624-2998D7DDF2D0.png';
 // A different ?v= on this file creates a second module. The public calendar and
 // the editor show list have to share one registry or published shows cannot be edited.
 const showHub=globalThis.__btWebsiteShowHub||(globalThis.__btWebsiteShowHub={shows:[],listeners:new Set()});
@@ -83,7 +83,7 @@ export function initWebsiteFeatures({profileId,profile}){
 }
 function initBandPlayer({main,profileId,profile,stops}){
  const section=make('section',undefined,'section');section.id='band-player';
- section.innerHTML='<div class="wrap"><p class="eyebrow">Turn it up</p><h2>Our music.</h2><div class="ws-player"><div class="ws-art"><img class="ws-cover" alt="Album artwork"><a href="radio.html"><img src="'+RADIO_LOGO+'" alt="BANDtroductions Radio"></a></div><h3 class="ws-track-title">Loading music…</h3><p class="ws-track-artist"></p><audio controls preload="none" aria-label="Band music player"></audio><div class="ws-player-controls"><button type="button" class="button secondary" data-track="-1">Previous</button><button type="button" class="button secondary" data-track="1">Next</button></div><ol class="ws-tracks"></ol><p class="ws-player-status" role="status">Songs appear here after admin approval.</p></div></div>';
+ section.innerHTML='<div class="wrap"><p class="eyebrow">Turn it up</p><h2>Our music.</h2><div class="ws-player"><div class="ws-art"><img class="ws-cover" alt="Album artwork"><a href="/radio.html"><img src="'+RADIO_LOGO+'" alt="BANDtroductions Radio"></a></div><h3 class="ws-track-title">Loading music…</h3><p class="ws-track-artist"></p><audio controls preload="none" aria-label="Band music player"></audio><div class="ws-player-controls"><button type="button" class="button secondary" data-track="-1">Previous</button><button type="button" class="button secondary" data-track="1">Next</button></div><ol class="ws-tracks"></ol><p class="ws-player-status" role="status">Songs appear here after admin approval.</p></div></div>';
  main.append(section);
  const audio=section.querySelector('audio'),list=section.querySelector('ol'),status=section.querySelector('.ws-player-status');
  const cover=section.querySelector('.ws-cover');const fallback=web(profile.imageUrl)||RADIO_LOGO;cover.src=fallback;
@@ -171,7 +171,7 @@ export function mountWebsiteTools({container,profileId,profile,user,canEdit}){
      e.imageUrl=await getDownloadURL(flyerRef);
     }
    }
-   e.profileUrl=new URL('profile.html?id='+encodeURIComponent(profileId),location.href).href;
+   e.profileUrl=new URL('/profile.html?id='+encodeURIComponent(profileId),location.origin).href;
    const summary=[e.title,e.venue&&'at '+e.venue,e.location&&'in '+e.location].filter(Boolean).join(' ');
    const update={event:e,eventDate:e.date,showDate:e.date,content:summary+(e.details?'\n\n'+e.details:''),linkUrl:e.ticketUrl,imageUrl:e.imageUrl,websiteProfileId:profileId,published:!unpublish,updatedAt:serverTimestamp()};
    await runTransaction(db,async tx=>{
@@ -232,7 +232,7 @@ export function mountWebsiteTools({container,profileId,profile,user,canEdit}){
    const audioUrl=await getDownloadURL(audioRef);let coverUrl='',coverStoragePath='';
    if(coverFile){const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[coverFile.type];coverStoragePath='radio-submissions/'+user.uid+'/'+base+'-cover.'+ext;const r=ref(storage,coverStoragePath);await uploadBytes(r,coverFile,{contentType:coverFile.type});uploaded.push(r);coverUrl=await getDownloadURL(r);}
    await verify();
-   const record={artist,title,album:value(songForm,'album').value.trim()||'Single',genre:value(songForm,'genre').value.trim(),location:value(songForm,'location').value.trim(),contactName:value(songForm,'contactName').value.trim(),contactEmail:value(songForm,'contactEmail').value.trim(),memberDisplayName:account.data().displayName||artist,memberAccountType:account.data().accountType||'',submittedByUid:user.uid,submittedByVerifiedAccount:true,profileUrl:new URL('profile.html?id='+encodeURIComponent(profileId),location.href).href,websiteProfileId:profileId,submissionSource:'profile-website',coverUrl,coverStoragePath,originalCoverFileName:coverFile?.name||'',audioUrl,audioStoragePath:audioPath,originalAudioFileName:audioFile.name,durationSeconds:Math.round(durationSeconds*10)/10,signedToLabel:value(songForm,'signedToLabel').value==='true',labelContact:value(songForm,'labelContact').value.trim(),notes:value(songForm,'notes').value.trim(),permissionConfirmed:true,broadcastPermission:true,agreementAccepted:true,websiteRadioPermission:true,websiteRadioPermissionText:permissions[3][1],approved:false,reviewStatus:'pending',submittedAt:Date.now(),createdAt:serverTimestamp(),isrc:'',label:'',releaseYear:'',songwriter:'',publisher:'',explicit:false};
+   const record={artist,title,album:value(songForm,'album').value.trim()||'Single',genre:value(songForm,'genre').value.trim(),location:value(songForm,'location').value.trim(),contactName:value(songForm,'contactName').value.trim(),contactEmail:value(songForm,'contactEmail').value.trim(),memberDisplayName:account.data().displayName||artist,memberAccountType:account.data().accountType||'',submittedByUid:user.uid,submittedByVerifiedAccount:true,profileUrl:new URL('/profile.html?id='+encodeURIComponent(profileId),location.origin).href,websiteProfileId:profileId,submissionSource:'profile-website',coverUrl,coverStoragePath,originalCoverFileName:coverFile?.name||'',audioUrl,audioStoragePath:audioPath,originalAudioFileName:audioFile.name,durationSeconds:Math.round(durationSeconds*10)/10,signedToLabel:value(songForm,'signedToLabel').value==='true',labelContact:value(songForm,'labelContact').value.trim(),notes:value(songForm,'notes').value.trim(),permissionConfirmed:true,broadcastPermission:true,agreementAccepted:true,websiteRadioPermission:true,websiteRadioPermissionText:permissions[3][1],approved:false,reviewStatus:'pending',submittedAt:Date.now(),createdAt:serverTimestamp(),isrc:'',label:'',releaseYear:'',songwriter:'',publisher:'',explicit:false};
    await setDoc(attempt,record);committed=true;const submissionId=attempt.id;attempt=null;
    sendAdminApprovalEmail({kind:'radio-song',band:artist,title,genre:record.genre,submitter:record.contactEmail}).catch(()=>{});
    songForm.reset();songStatus.textContent='Submitted for admin approval! After approval, this song appears in your player and is available for BANDtroductions Radio scheduling.';

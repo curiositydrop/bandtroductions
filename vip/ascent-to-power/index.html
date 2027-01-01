@@ -346,8 +346,8 @@ Zero Club in Portland, Me a bad ass Halloween themed bar with some Original META
 })();
 </script>
 <script type="module">
-import { websiteProfile, applyWebsiteStyle, initWebsiteEditor, DEFAULT_TAGLINE, validFanEmail, validFanName } from '/website-review-editor.js?v=17';
-import { createVipBadge } from '/vip-badge.js?v=20261211f';
+import { websiteProfile, applyWebsiteStyle, initWebsiteEditor, DEFAULT_TAGLINE, validFanEmail, validFanName } from '/website-review-editor.js?v=18';
+import { createVipBadge } from '/vip-badge.js?v=20261211g';
 import { loadWebsiteProfile } from '/website-profile-loader.js?v=2';
 import { initialMembers } from '/website-review-members.js?v=2';
 import { initWebsiteBooking, renderBookingSummary } from '/website-booking.js?v=5';
@@ -369,7 +369,7 @@ function videoId(value){try{const u=new URL(value),host=u.hostname.toLowerCase()
 function addContact(label,url){const a=document.createElement('a');a.className='button';a.textContent=label;a.href=url;el('contact-links').append(a);}
 function siteMerchCard(product,store){
  const card=document.createElement('article');card.className='site-merch-card';
- const image=document.createElement('img');image.alt=product.name||'Artist merchandise';image.loading='lazy';image.src=webUrl(product.imageUrl)||webUrl(store.coverImageUrl)||webUrl(activeProfile.imageUrl||activeProfile.bannerImageUrl)||'bt-wide-crowd.jpg';
+ const image=document.createElement('img');image.alt=product.name||'Artist merchandise';image.loading='lazy';image.src=webUrl(product.imageUrl)||webUrl(store.coverImageUrl)||webUrl(activeProfile.imageUrl||activeProfile.bannerImageUrl)||'/bt-wide-crowd.jpg';
  const info=document.createElement('div');info.className='site-merch-info';
  const title=document.createElement('h3');title.textContent=product.name||'Artist Merchandise';
  const price=document.createElement('div');price.className='site-merch-price';price.textContent=product.price||'See artist checkout';
@@ -392,13 +392,13 @@ async function loadSiteMerch(db,firestore){
 function renderProfile(raw,settings=raw.websiteSettings){
  activeSettings={...(settings||{}),bandMembers:initialMembers(raw,settings||{})};activeProfile=raw;const p=websiteProfile(raw,activeSettings);
  for(const id of ['facts','videos','contact-links'])el(id).replaceChildren();
- el('cover').src='bt-wide-crowd.jpg';el('portrait').hidden=true;
+ el('cover').src='/bt-wide-crowd.jpg';el('portrait').hidden=true;
  ['music','music-nav','listen'].forEach(id=>{el(id).hidden=true;});
  const name=p.displayName||'Venomous Thorns';['brand','name','footer-name'].forEach(id=>text(id,name));if(!document.getElementById('bt-site-vip')){const nameEl=el('name');const wrapped=nameEl.parentElement;if(wrapped&&wrapped.classList.contains('bt-vip-name-row'))wrapped.replaceWith(nameEl);const badge=createVipBadge({variant:'hero'});badge.id='bt-site-vip';el('genre').insertAdjacentElement('beforebegin',badge);}document.title=`${name} | BANDtroductions`;const presented=el('presented-name');if(presented)presented.textContent=name;
  text('genre',p.genre||'Independent music');text('location',p.location||[p.city,p.region,p.country].filter(Boolean).join(', '));const heroButtons=activeSettings.heroButtons||[];const aboutCta=el('about-cta'),contactCta=el('contact-cta');if(heroButtons[0]){aboutCta.textContent=heroButtons[0].label;aboutCta.href=heroButtons[0].url;}if(heroButtons[1]){contactCta.textContent=heroButtons[1].label;contactCta.href=heroButtons[1].url;}text('hero-tagline',p.tagline===undefined?DEFAULT_TAGLINE:p.tagline);
  text('bio',p.bio||'More about the band coming soon.');
  const homeBio=el('home-bio');if(homeBio)homeBio.textContent=p.bio||'Independent music with something to say.';
- const cover=webUrl(p.bannerImageUrl||p.coverImageUrl);if(cover){el('cover').onerror=()=>{el('cover').onerror=null;el('cover').src='bt-wide-crowd.jpg';};el('cover').src=cover;}
+ const cover=webUrl(p.bannerImageUrl||p.coverImageUrl);if(cover){el('cover').onerror=()=>{el('cover').onerror=null;el('cover').src='/bt-wide-crowd.jpg';};el('cover').src=cover;}
  const avatar=webUrl(p.imageUrl||p.avatarUrl||p.photoURL);if(avatar){el('portrait').src=avatar;el('portrait').hidden=false;el('portrait').onerror=()=>{el('portrait').hidden=true;};}
  for(const [key,label] of [['genre','Sound'],['yearFormed','Formed'],['members','Members']]){if(!p[key]||(key==='members'&&activeSettings.bandMembers?.some(m=>m.name)))continue;const d=document.createElement('div');d.className='fact';const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=Array.isArray(p[key])?p[key].join(', '):String(p[key]);d.append(dt,dd);el('facts').append(d);}
  const candidates=[{url:p.mediaLink,title:p.featuredTitle},...(Array.isArray(p.additionalMedia)?p.additionalMedia:[]),...(Array.isArray(p.mediaItems)?p.mediaItems.filter(i=>typeof i==='string'||i?.type==='video'):[])];
@@ -458,7 +458,7 @@ try{
  const {doc,getDoc}=firestore;
  const snapshot=await loadWebsiteProfile(()=>getDoc(doc(db,'profiles',PROFILE_ID)),{profileId:PROFILE_ID});clearTimeout(slow);
  if(!snapshot.exists()||snapshot.data().published!==true){text('status','This band website is not currently available.');}
- else{const profile=snapshot.data();renderProfile(profile);initFanSignup(app,PROFILE_ID);try{const {initWebsiteFeatures}=await import('/website-features.js?v=6');initWebsiteFeatures({profileId:PROFILE_ID,profile});applyWebsiteStyle(activeSettings,profile);}catch(error){console.error('Website shows/player unavailable.',error);}try{initWebsiteBooking({profileId:PROFILE_ID,profile});}catch(error){console.error('Booking unavailable.',error);el('booking-status').textContent='Booking could not load. Please refresh to try again.';}
+ else{const profile=snapshot.data();renderProfile(profile);initFanSignup(app,PROFILE_ID);try{const {initWebsiteFeatures}=await import('/website-features.js?v=7');initWebsiteFeatures({profileId:PROFILE_ID,profile});applyWebsiteStyle(activeSettings,profile);}catch(error){console.error('Website shows/player unavailable.',error);}try{initWebsiteBooking({profileId:PROFILE_ID,profile});}catch(error){console.error('Booking unavailable.',error);el('booking-status').textContent='Booking could not load. Please refresh to try again.';}
  void initWebsiteEditor({profileId:PROFILE_ID,profile,render:renderProfile}).catch(error=>{console.error('Website editor unavailable.',error);el('preview-lock-copy').textContent='The editor could not load. Please refresh to try again.';});
  try{await loadSiteMerch(db,firestore);}catch(error){console.warn('Merch storefront could not be loaded.',error);}}
 }catch(error){clearTimeout(slow);console.error(error);if(document.documentElement.dataset.profileId){el('status').hidden=true;el('main').hidden=false;}else{el('status').hidden=false;text('status','We could not connect to this band website. ');const retry=document.createElement('button');retry.type='button';retry.className='button';retry.textContent='Try again';retry.onclick=()=>location.reload();el('status').append(retry);}}
