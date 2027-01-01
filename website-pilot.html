@@ -256,6 +256,16 @@ a.platform-return{display:flex;align-items:center;justify-content:center;gap:8px
 a.platform-return:hover{background:#3ad4cd;color:#06201e}
 a.platform-return:focus-visible{outline:3px solid #06201e;outline-offset:-5px}
 </style>
+<script src="/vip-clean-urls.js"></script>
+<script>
+(()=>{
+ const q=new URLSearchParams(location.search);
+ if(q.get('edit')==='1'||q.has('preview')||q.has('draft')||q.has('area'))return;
+ const id=q.get('id')||'';
+ const path=window.VIP_CLEAN_URLS&&window.VIP_CLEAN_URLS[id];
+ if(path&&location.pathname.indexOf('website-pilot')!==-1)location.replace(path+location.hash);
+})();
+</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -326,7 +336,7 @@ import { storefrontVisible } from './botw-comp-access.mjs?v=1';
 // Public rendering reads profile data. Only the owner editor can publish website settings.
 let activeSettings = {};
 let activeProfile = {};
-const PROFILE_ID=new URLSearchParams(location.search).get('id')||'';
+const PROFILE_ID=new URLSearchParams(location.search).get('id')||document.documentElement.dataset.profileId||'';
 const el=id=>document.getElementById(id);
 const epkPageHref='epk.html?id='+encodeURIComponent(PROFILE_ID);
 const earlyBookingEpk=el('booking-epk-link'),earlyFooterEpk=el('footer-epk'),earlyFooterLinks=el('footer-links');
@@ -420,7 +430,7 @@ function initFanSignup(app,profileId){
   finally{busy=false;submit.disabled=false;}
  });
 }
-el('share').addEventListener('click',async()=>{const url=new URL(location.pathname+'?id='+encodeURIComponent(PROFILE_ID)+location.hash,location.origin).href;try{if(navigator.share){await navigator.share({title:document.title.replace(' | Website Preview',''),url});}else{await navigator.clipboard.writeText(url);text('share-status','Website link copied.');}}catch(error){if(error.name==='AbortError')return;text('share-status','Copy this link to share:');el('share-fallback').value=url;el('share-fallback').hidden=false;el('share-fallback').select();}});
+el('share').addEventListener('click',async()=>{const clean=window.VIP_CLEAN_URLS&&window.VIP_CLEAN_URLS[PROFILE_ID];const url=new URL((clean|| (location.pathname+'?id='+encodeURIComponent(PROFILE_ID)))+location.hash,location.origin).href;try{if(navigator.share){await navigator.share({title:document.title.replace(' | Website Preview',''),url});}else{await navigator.clipboard.writeText(url);text('share-status','Website link copied.');}}catch(error){if(error.name==='AbortError')return;text('share-status','Copy this link to share:');el('share-fallback').value=url;el('share-fallback').hidden=false;el('share-fallback').select();}});
 if(!PROFILE_ID){text('status','This website link is missing a profile ID.');throw new Error('Missing profile ID');}
 const slow=setTimeout(()=>text('status','Still loading… Please wait while we connect.'),12000);
 try{

@@ -21,7 +21,8 @@ export function applyWebsiteSeo({profileId,profile,view}){
  try{
   const p=view||profile||{};
   const name=String(p.displayName||'').trim();if(!name)return;
-  const url=SITE+'website-pilot.html?id='+encodeURIComponent(profileId);
+  const clean=globalThis.VIP_CLEAN_URLS&&globalThis.VIP_CLEAN_URLS[profileId];
+  const url=clean?SITE.replace(/\/$/,'')+clean:SITE+'website-pilot.html?id='+encodeURIComponent(profileId);
   const genre=Array.isArray(p.genre)?p.genre.join(', '):String(p.genre||'').trim();
   const place=String(p.location||[p.city,p.region,p.country].filter(Boolean).join(', ')).trim();
   const desc=clip(p.bio)||clip(`${name}${genre?' — '+genre:''}${place?' from '+place:''}. Official band website with music, shows, merch and booking on BANDtroductions.`);

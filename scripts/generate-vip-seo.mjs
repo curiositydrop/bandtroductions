@@ -82,9 +82,9 @@ function membersOf(profile) {
   return String(raw || '').split(/\n|,/).map(item => item.trim()).filter(Boolean);
 }
 
-function pageUrl(slug, profileId) {
+function pageUrl(slug) {
   const rootFile = path.join(root, `${slug}.html`);
-  if (!fs.existsSync(rootFile) && !fs.existsSync(path.join(root, slug))) return `${SITE}/${slug}/`;
+  if (!fs.existsSync(rootFile)) return `${SITE}/${slug}/`;
   return `${SITE}/vip/${slug}/`;
 }
 
@@ -163,52 +163,29 @@ function renderPage(profile, extras) {
     });
   }
 
-  const html = `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(name)} | Official Band Website</title>
-<meta name="description" content="${esc(desc)}">
-<meta name="robots" content="index,follow">
-<link rel="canonical" href="${esc(url)}">
-<meta property="og:title" content="${esc(name)} | Official Band Website">
-<meta property="og:description" content="${esc(desc)}">
-<meta property="og:url" content="${esc(url)}">
-<meta property="og:type" content="profile">
-<meta property="og:site_name" content="BANDtroductions">
-${image ? `<meta property="og:image" content="${esc(image)}">` : ''}
-<meta name="twitter:card" content="${image ? 'summary_large_image' : 'summary'}">
-<meta name="twitter:title" content="${esc(name)} | Official Band Website">
-<meta name="twitter:description" content="${esc(desc)}">
-${image ? `<meta name="twitter:image" content="${esc(image)}">` : ''}
-<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': graph })}</script>
-<style>
-body{margin:0;background:#0b100f;color:#eef4ee;font:16px/1.6 system-ui,sans-serif}
-main{width:min(760px,calc(100% - 32px));margin:0 auto;padding:28px 0 48px}
-h1{font-size:clamp(2rem,8vw,3.4rem);line-height:1;margin:0 0 12px}
-a{color:#c3ec77}
-.meta{color:#adb8af}
-img{max-width:100%;height:auto;border-radius:12px}
-section{margin-top:28px}
-</style>
-</head>
-<body>
-<main>
-<p class="meta"><a href="${SITE}/">BANDtroductions</a> · VIP website</p>
-<h1>${esc(name)}</h1>
-<p class="meta">${esc([genre, place].filter(Boolean).join(' · '))}</p>
-${image ? `<img src="${esc(image)}" alt="${esc(name)}">` : ''}
-${profile.bio ? `<section><h2>About</h2><p>${esc(profile.bio)}</p></section>` : ''}
-${members.length ? `<section><h2>Members</h2><p>${esc(members.join(', '))}</p></section>` : ''}
-<section><h2>Questions</h2>${faq.map(item => `<h3>${esc(item.q)}</h3><p>${esc(item.a)}</p>`).join('')}</section>
-<p><a href="${SITE}/website-pilot.html?id=${encodeURIComponent(profile.id)}">Open the full ${esc(name)} website</a></p>
-<p><a href="${SITE}/profile.html?id=${encodeURIComponent(profile.id)}">View the community profile</a></p>
-</main>
-</body>
-</html>
-`;
-  return { slug, url, html, name, desc };
+  const pilot = fs.readFileSync(path.join(root, 'website-pilot.html'), 'utf8');
+  const faqHtml = `<section class="section" id="vip-faq"><div class="wrap"><p class="eyebrow">Good to know</p><h2>Questions.</h2>${faq.map(item => `<h3>${esc(item.q)}</h3><p class="muted">${esc(item.a)}</p>`).join('')}</div></section>`;
+  const crawlHtml = `<section class="section" id="vip-crawl"><div class="wrap"><p class="eyebrow">On this site</p><h2>${esc(name)}</h2>${profile.bio ? `<p>${esc(profile.bio)}</p>` : ''}${genre ? `<p>Genre: ${esc(genre)}</p>` : ''}${place ? `<p>Location: ${esc(place)}</p>` : ''}${extras.shows.length ? `<h3>Shows</h3><ul>${extras.shows.map(show => `<li>${esc(show.date)} — ${esc(show.title || name)}${show.place ? ` · ${esc(show.place)}` : ''}</li>`).join('')}</ul>` : ''}${extras.tracks.length ? `<h3>Songs</h3><ul>${extras.tracks.map(track => `<li>${esc(track.title)}</li>`).join('')}</ul>` : ''}<p><a href="${SITE}/profile.html?id=${encodeURIComponent(profile.id)}">Community profile</a></p></div></section>`;
+  let html = pilot
+    .replace('<html lang="en">', `<html lang="en" data-profile-id="${esc(profile.id)}">`)
+    .replace('<head>', '<head>\n<base href="/">')
+    .replace(/<title>[^<]*<\/title>/, `<title>${esc(name)} | Official Band Website</title>`)
+    .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${esc(desc)}">`)
+    .replace(/<meta name="robots" content="[^"]*">/, '<meta name="robots" content="index,follow">')
+    .replace('</head>', `<link rel="canonical" href="${esc(url)}">\n<meta property="og:title" content="${esc(name)} | Official Band Website">\n<meta property="og:description" content="${esc(desc)}">\n<meta property="og:url" content="${esc(url)}">\n<meta property="og:type" content="profile">\n<meta property="og:site_name" content="BANDtroductions">\n${image ? `<meta property="og:image" content="${esc(image)}">\n` : ''}<meta name="twitter:card" content="${image ? 'summary_large_image' : 'summary'}">\n<meta name="twitter:title" content="${esc(name)} | Official Band Website">\n<meta name="twitter:description" content="${esc(desc)}">\n${image ? `<meta name="twitter:image" content="${esc(image)}">\n` : ''}<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': graph })}</script>\n</head>`)
+    .replace('id="status" class="status" role="status">Loading band website…</p>', 'id="status" class="status" role="status" hidden>Loading band website…</p>')
+    .replace('<main id="main" class="website-stage website-pages" hidden>', '<main id="main" class="website-stage website-pages">')
+    .replace('id="genre">Independent music</p>', `id="genre">${esc(genre || 'Independent music')}</p>`)
+    .replace('id="name">Venomous Thorns</h1>', `id="name">${esc(name)}</h1>`)
+    .replace('id="location"></p>', `id="location">${esc(place)}</p>`)
+    .replace('id="home-bio">Independent music with something to say.</p>', `id="home-bio">${esc(clip(profile.bio, 220) || 'Independent music with something to say.')}</p>`)
+    .replace('id="bio" class="bio"></p>', `id="bio" class="bio">${esc(profile.bio || '')}</p>`)
+    .replace('id="footer-name">Venomous Thorns</span>', `id="footer-name">${esc(name)}</span>`)
+    .replace('<span id="presented-name"></span>', `<span id="presented-name">${esc(name)}</span>`)
+    .replace('</main>', `${faqHtml}${crawlHtml}</main>`)
+    .replace('</body>', '<script>addEventListener("load",()=>{const crawl=document.getElementById("vip-crawl");if(crawl)crawl.hidden=true;});</script>\n</body>');
+  if (image) html = html.replace('id="cover" src="bt-wide-crowd.jpg"', `id="cover" src="${esc(image)}"`);
+  return { slug, url, html, name, desc, id: profile.id, path: new URL(url).pathname };
 }
 
 function upsertSitemap(urls) {
@@ -274,6 +251,8 @@ fs.writeFileSync(path.join(root, 'vip', 'index.html'), `<!doctype html>
 </main></body></html>
 `);
 
+const cleanMap = Object.fromEntries(pages.map(page => [page.id, page.path]));
+fs.writeFileSync(path.join(root, 'vip-clean-urls.js'), `window.VIP_CLEAN_URLS=${JSON.stringify(cleanMap)};\n`);
 upsertSitemap([`${SITE}/vip/`, ...pages.map(page => page.url)]);
 updateLlms(pages);
 console.log(`Wrote ${pages.length} VIP pages`);
