@@ -8,6 +8,7 @@ const {
   emailAdminOnNewProfile
 } = require('./admin-notify-email');
 const { verifySignupHuman } = require('./signup-human-check');
+const { flagNewAccountPitch } = require('./dm-pitch-flag');
 
 module.exports = {
   ...existing,
@@ -15,5 +16,6 @@ module.exports = {
   sendAdminNotificationEmail,
   emailAdminOnNewUser,
   emailAdminOnNewProfile,
-  verifySignupHuman
+  verifySignupHuman,
+  flagNewAccountPitch
 };

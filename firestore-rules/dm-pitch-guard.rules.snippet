@@ -1,0 +1,31 @@
+// First-day DM cap for brand-new accounts.
+// Do NOT replace the live rules file with this snippet.
+// Edit the live conversations create rule in place, then deploy rules only.
+//
+// This limits a new account to starting 2 conversations in its first 24 hours.
+// Replies stay allowed because an existing conversation is an update, not a create.
+// Near-identical pitch detection stays in the app and in flagNewAccountPitch,
+// because rules cannot compare message text across conversations.
+//
+// Add these helpers next to the other auth helpers:
+//
+// function userCreatedAt() {
+//   return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.createdAt;
+// }
+// function isNewAccount() {
+//   return request.auth != null
+//     && userCreatedAt() is timestamp
+//     && request.time < userCreatedAt() + duration.value(24, 'h');
+// }
+// function startedCount() {
+//   return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('dmStartedCount', 0);
+// }
+//
+// On match /conversations/{conversationId}, keep the existing participant checks and add:
+//   allow create: if <existing participant checks>
+//     && (!isNewAccount() || startedCount() < 2);
+//
+// On match /users/{userId}, allow the owner to raise dmStartedCount by 1 only:
+//   && request.resource.data.dmStartedCount == resource.data.get('dmStartedCount', 0) + 1
+//   && request.resource.data.dmStartedCount <= 2
+// when the account is still inside its first 24 hours.
