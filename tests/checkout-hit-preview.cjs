@@ -17,7 +17,7 @@ const fixture = `<!doctype html>
 <script type="module">
 import { currentOffer } from '/bt-offer.js';
 const before = currentOffer(new Date('2026-06-01T12:00:00-04:00'), { hostname: 'bandtroductions.com', search: '' });
-const after = currentOffer(new Date('2027-01-01T00:00:01-05:00'), { hostname: 'bandtroductions.com', search: '' });
+const after = currentOffer(new Date('2027-01-04T00:00:01-05:00'), { hostname: 'bandtroductions.com', search: '' });
 window.__offers = { before: before.checkoutUrl, after: after.checkoutUrl };
 document.getElementById('checkout').addEventListener('click', async (event) => {
   const button = event.currentTarget;

@@ -1,6 +1,6 @@
 // One place for the Website + Merch price, the launch promo, and both checkout URLs.
 // Do not copy the promo wording or the Stripe links into other files.
-export const PROMO_ENDS_AT = '2026-12-31T23:59:59-05:00';
+export const PROMO_ENDS_AT = '2027-01-03T23:59:59-05:00';
 export const PROMO_DEADLINE_MS = Date.parse(PROMO_ENDS_AT);
 export const PROMO_CHECKOUT_URL = 'https://buy.stripe.com/dRmbIU1BYekifzP2if6oo0f';
 export const STANDARD_CHECKOUT_URL = 'https://buy.stripe.com/9B6dR23K6ccaevL6yv6oo0h';
@@ -12,7 +12,7 @@ export const PROMO = {
   label: 'LIMITED-TIME LAUNCH OFFER',
   heading: 'Get 2 Months FREE!',
   text: 'Pay just $15 for your first month. Months 2 and 3 are FREE, then just $15/month.',
-  ends: 'Offer ends December 31, 2026.'
+  ends: 'Offer ends January 3, 2027.'
 };
 
 export function isPreviewHost(hostname = '') {
