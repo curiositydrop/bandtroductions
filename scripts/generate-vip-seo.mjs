@@ -108,6 +108,20 @@ function faqFor(profile) {
   return items;
 }
 
+function rootUrl(value) {
+  if (!value || /^(?:[a-z]+:|\/|#|mailto:|data:)/i.test(value)) return value;
+  return '/' + value.replace(/^\.\//, '');
+}
+
+function absolutizePilotHtml(html) {
+  return html
+    .replace(/\b(src|href)="([^"]*)"/g, (_, attr, value) => `${attr}="${rootUrl(value)}"`)
+    .replace(/from '\.\//g, "from '/")
+    .replace(/import\('\.\//g, "import('/")
+    .replace(/'epk\.html\?/g, "'/epk.html?")
+    .replace(/'links\.html\?/g, "'/links.html?");
+}
+
 function renderPage(profile, extras) {
   const name = String(profile.displayName || '').trim();
   const slug = slugify(name, profile.id);
@@ -168,7 +182,6 @@ function renderPage(profile, extras) {
   const crawlHtml = `<section class="section" id="vip-crawl"><div class="wrap"><p class="eyebrow">On this site</p><h2>${esc(name)}</h2>${profile.bio ? `<p>${esc(profile.bio)}</p>` : ''}${genre ? `<p>Genre: ${esc(genre)}</p>` : ''}${place ? `<p>Location: ${esc(place)}</p>` : ''}${extras.shows.length ? `<h3>Shows</h3><ul>${extras.shows.map(show => `<li>${esc(show.date)} — ${esc(show.title || name)}${show.place ? ` · ${esc(show.place)}` : ''}</li>`).join('')}</ul>` : ''}${extras.tracks.length ? `<h3>Songs</h3><ul>${extras.tracks.map(track => `<li>${esc(track.title)}</li>`).join('')}</ul>` : ''}<p><a href="${SITE}/profile.html?id=${encodeURIComponent(profile.id)}">Community profile</a></p></div></section>`;
   let html = pilot
     .replace('<html lang="en">', `<html lang="en" data-profile-id="${esc(profile.id)}">`)
-    .replace('<head>', '<head>\n<base href="/">')
     .replace(/<title>[^<]*<\/title>/, `<title>${esc(name)} | Official Band Website</title>`)
     .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${esc(desc)}">`)
     .replace(/<meta name="robots" content="[^"]*">/, '<meta name="robots" content="index,follow">')
@@ -185,6 +198,7 @@ function renderPage(profile, extras) {
     .replace('</main>', `${faqHtml}${crawlHtml}</main>`)
     .replace('</body>', '<script>addEventListener("load",()=>{const crawl=document.getElementById("vip-crawl");if(crawl)crawl.hidden=true;});</script>\n</body>');
   if (image) html = html.replace('id="cover" src="bt-wide-crowd.jpg"', `id="cover" src="${esc(image)}"`);
+  html = absolutizePilotHtml(html);
   return { slug, url, html, name, desc, id: profile.id, path: new URL(url).pathname };
 }
 

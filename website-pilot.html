@@ -269,7 +269,7 @@ a.platform-return:focus-visible{outline:3px solid #06201e;outline-offset:-5px}
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<div class="test-bar"><a href="index.html">BANDtroductions</a> presents… <span id="presented-name"></span> · <a id="website-edit-link" href="#website-editor" hidden>Edit website</a><span id="preview-lock-copy">Editing is locked while subscriptions are being set up.</span></div>
+<div class="test-bar"><a href="index.html">BANDtroductions</a> presents… <span id="presented-name"></span> · <a id="website-edit-link" href="#website-editor" hidden>Edit website</a><span id="preview-lock-copy" hidden>Editing is locked while subscriptions are being set up.</span></div>
 <a class="platform-return" href="https://bandtroductions.com">← Back to BANDtroductions</a>
 <header><div class="wrap header-inner"><a class="wordmark" href="#/home" id="brand">BAND WEBSITE</a><nav aria-label="Band website">
 <a href="#/home" id="home-nav">Home</a><a href="#/about" id="about-nav">About</a><a href="#/music" id="music-nav">Videos</a><a href="#/photos" id="photos-nav">Photos</a><a href="#/shows" id="shows-nav">Shows</a><a href="#/merch" id="merch-nav">Merch</a><a href="#/booking" id="booking-nav">Booking</a><a href="#/contact" id="contact-nav">Contact</a>
@@ -326,7 +326,7 @@ a.platform-return:focus-visible{outline:3px solid #06201e;outline-offset:-5px}
 })();
 </script>
 <script type="module">
-import { websiteProfile, applyWebsiteStyle, initWebsiteEditor, DEFAULT_TAGLINE, validFanEmail, validFanName } from './website-review-editor.js?v=16';
+import { websiteProfile, applyWebsiteStyle, initWebsiteEditor, DEFAULT_TAGLINE, validFanEmail, validFanName } from './website-review-editor.js?v=17';
 import { createVipBadge } from './vip-badge.js?v=20261211f';
 import { loadWebsiteProfile } from './website-profile-loader.js?v=2';
 import { initialMembers } from './website-review-members.js?v=2';
@@ -441,7 +441,7 @@ try{
  else{const profile=snapshot.data();renderProfile(profile);initFanSignup(app,PROFILE_ID);try{const {initWebsiteFeatures}=await import('./website-features.js?v=6');initWebsiteFeatures({profileId:PROFILE_ID,profile});applyWebsiteStyle(activeSettings,profile);}catch(error){console.error('Website shows/player unavailable.',error);}try{initWebsiteBooking({profileId:PROFILE_ID,profile});}catch(error){console.error('Booking unavailable.',error);el('booking-status').textContent='Booking could not load. Please refresh to try again.';}
  void initWebsiteEditor({profileId:PROFILE_ID,profile,render:renderProfile}).catch(error=>{console.error('Website editor unavailable.',error);el('preview-lock-copy').textContent='The editor could not load. Please refresh to try again.';});
  try{await loadSiteMerch(db,firestore);}catch(error){console.warn('Merch storefront could not be loaded.',error);}}
-}catch(error){clearTimeout(slow);console.error(error);el('status').hidden=false;text('status','We could not connect to this band website. ');const retry=document.createElement('button');retry.type='button';retry.className='button';retry.textContent='Try again';retry.onclick=()=>location.reload();el('status').append(retry);}
+}catch(error){clearTimeout(slow);console.error(error);if(document.documentElement.dataset.profileId){el('status').hidden=true;el('main').hidden=false;}else{el('status').hidden=false;text('status','We could not connect to this band website. ');const retry=document.createElement('button');retry.type='button';retry.className='button';retry.textContent='Try again';retry.onclick=()=>location.reload();el('status').append(retry);}}
 </script>
 </body>
 </html>

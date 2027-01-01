@@ -69,6 +69,8 @@ export async function initWebsiteEditor({profileId,profile,render}){
  import('./firebase-dev.js'),import('https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js'),import('https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js'),import('https://www.gstatic.com/firebasejs/12.16.0/firebase-storage.js')]);
  const link=document.getElementById('website-edit-link'),copy=document.getElementById('preview-lock-copy');
  if(!link)throw new Error('The website editor entry is missing. Please reload this page.');
+ const editing=new URLSearchParams(location.search).get('edit')==='1'||new URLSearchParams(location.search).has('preview')||new URLSearchParams(location.search).has('draft')||new URLSearchParams(location.search).has('area');
+ if(copy)copy.hidden=!editing;
  if(!hasWebsiteAccess(profile,profileId)){
   link.hidden=true;
   if(copy)copy.textContent='Website editing is available with the Website + Merch plan.';
