@@ -7,11 +7,13 @@ const {
   emailAdminOnNewUser,
   emailAdminOnNewProfile
 } = require('./admin-notify-email');
+const { verifySignupHuman } = require('./signup-human-check');
 
 module.exports = {
   ...existing,
   grantLaunchPartnerAccess,
   sendAdminNotificationEmail,
   emailAdminOnNewUser,
-  emailAdminOnNewProfile
+  emailAdminOnNewProfile,
+  verifySignupHuman
 };

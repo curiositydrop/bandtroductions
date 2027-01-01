@@ -1,0 +1,25 @@
+// Optional Firestore hardening for signup spam.
+// Do NOT replace the live rules file with this snippet.
+// The live Firestore rules are not stored in this repo.
+// Publish rules only after editing the live ruleset in place.
+// This preview does not deploy rules.
+//
+// These checks are extra. The Turnstile callable, honeypot, and form timer
+// already run in the browser and in verifySignupHuman.
+//
+// 1. On users/{uid} create, also require the new agreement flag:
+//
+//    && request.resource.data.noBusinessPromoAccepted == true
+//
+//    Keep the existing communityRulesAccepted check if it is already there.
+//
+// 2. Do NOT require email verification for profile publish in this change.
+//    Existing members can still be unverified, and anonymous Band of the Week
+//    voting accounts must keep working.
+//
+// 3. signupHumanChecks/{id} is written only by the Admin SDK in
+//    verifySignupHuman. Deny client reads and writes:
+//
+//    match /signupHumanChecks/{checkId} {
+//      allow read, write: if false;
+//    }

@@ -53,7 +53,7 @@ import { auth, db } from './firebase-dev.js';
 import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js';
 import { collection, onSnapshot } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js';
 import { isAdminAccount } from './admin-access.js';
-import { createWelcomePost } from './welcome-profile-post.js?v=1';
+import { createWelcomePost } from './welcome-profile-post.js?v=3';
 
 const room=document.getElementById('control-room');
 const accessStatus=document.getElementById('control-access-status');
@@ -74,7 +74,7 @@ function renderWelcomeProfiles(){
   welcomeButton.disabled=!welcomeSelect.value||!currentUser;
 }
 welcomeSelect.addEventListener('change',()=>{const profile=allProfiles.find(item=>item.id===welcomeSelect.value);welcomeButton.disabled=!profile||profile.welcomePostCreated===true||!currentUser;welcomeStatus.textContent=profile?`Ready to welcome ${profile.displayName||'this profile'}.`:''});
-welcomeButton.addEventListener('click',async()=>{const profile=allProfiles.find(item=>item.id===welcomeSelect.value);if(!profile||!currentUser||profile.welcomePostCreated)return;if(!confirm(`Send the community welcome post for ${profile.displayName||'this profile'}?`))return;welcomeButton.disabled=true;welcomeSelect.disabled=true;welcomeStatus.textContent='Creating welcome post…';const created=await createWelcomePost({profileId:profile.id,displayName:profile.displayName||'New member',accountType:profile.accountType,authorId:currentUser.uid,authorName:'BANDtroductions Admin'});welcomeSelect.disabled=false;if(created){welcomeStatus.textContent=`Welcome post created for ${profile.displayName||'the selected profile'}.`;welcomeSelect.value=''}else{welcomeStatus.textContent='The welcome post could not be created. Please try again.';welcomeButton.disabled=false}});
+welcomeButton.addEventListener('click',async()=>{const profile=allProfiles.find(item=>item.id===welcomeSelect.value);if(!profile||!currentUser||profile.welcomePostCreated)return;if(!confirm(`Send the community welcome post for ${profile.displayName||'this profile'}?`))return;welcomeButton.disabled=true;welcomeSelect.disabled=true;welcomeStatus.textContent='Creating welcome post…';const created=await createWelcomePost({profileId:profile.id,displayName:profile.displayName||'New member',accountType:profile.accountType,authorId:currentUser.uid,authorName:'BANDtroductions Admin',force:true});welcomeSelect.disabled=false;if(created){welcomeStatus.textContent=`Welcome post created for ${profile.displayName||'the selected profile'}.`;welcomeSelect.value=''}else{welcomeStatus.textContent='The welcome post could not be created. Please try again.';welcomeButton.disabled=false}});
 
 onAuthStateChanged(auth,user=>{
   currentUser=user;

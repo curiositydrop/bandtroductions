@@ -49,6 +49,10 @@
     .signup-upgrade-details summary::after{content:"";width:8px;height:8px;margin-left:auto;border-right:2px solid #8ff7ee;border-bottom:2px solid #8ff7ee;transform:rotate(45deg);flex:none}
     .signup-upgrade-details[open] summary::after{transform:rotate(225deg);margin-top:4px}
     .signup-upgrade-copy p,.signup-upgrade-copy li{color:#d5e4e1;font-size:15px;line-height:1.45;margin:8px 0}
+    .signup-rules-note,.signup-sponsor-note{margin:0;color:#c9d7d4;font-size:.92rem;line-height:1.45}
+    .signup-sponsor-note a{color:#8ff7ee;font-weight:800}
+    .signup-human-check{display:grid;gap:8px}
+    .bt-honeypot{position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden}
     .signup-upgrade-copy ul{margin:8px 0;padding-left:18px}
     a.auth-button[hidden],button.auth-button[hidden]{display:none!important}
     @media (max-width:480px){
@@ -76,10 +80,16 @@
         </label>
 
         <div id="claim-agreements" hidden>
+          <p class="signup-rules-note">BANDtroductions is not a place to promote a business or services to members. Accounts that do will be removed. Want to promote your business or services? <a href="https://bandtroductions.com/sponsors.html">Become a BANDtroductions sponsor</a>.</p>
           <label class="auth-check">
             <input id="claim-community-rules" type="checkbox">
             <span>I understand BANDtroductions is a music community for bands, musicians, venues, and fans. No spam or unsolicited sales pitches outside approved sponsor and partner spots. No politics, religious debates, harassment, drama, or generally being a douche. Accounts that spam or cold-pitch members may be removed.</span>
           </label>
+          <label class="auth-check">
+            <input id="claim-no-business-promo" type="checkbox">
+            <span>I understand BANDtroductions is not a place to promote my business or services to its members. Accounts that do will be removed.</span>
+          </label>
+          <p class="signup-sponsor-note">Want to promote your business or services? <a href="https://bandtroductions.com/sponsors.html">Become a BANDtroductions sponsor</a>.</p>
           <label class="auth-check">
             <input id="claim-adult-content-rules" type="checkbox">
             <span>I confirm that I am 18 years of age or older. I understand that nudity, sexually explicit content, graphic content, harassment, or other inappropriate material is not permitted on BANDtroductions Social. Violations get the content removed and the account immediately deleted — paid or free, no refund.</span>
@@ -114,6 +124,15 @@
               <input id="claim-heard-about-other" type="text" maxlength="120" placeholder="Where did you hear about us?">
             </label>
           </div>
+
+        <div class="bt-honeypot" aria-hidden="true">
+          <label>Company website
+            <input name="company_website" type="text" tabindex="-1" autocomplete="off">
+          </label>
+        </div>
+        <div id="claim-human-check" class="signup-human-check" hidden>
+          <div id="claim-turnstile"></div>
+        </div>
 
         <button id="continue-button" class="auth-button" type="submit" disabled>Continue</button>
         <p id="credentials-message" class="auth-message" role="status"></p>
@@ -237,10 +256,17 @@
           Once your account is created, use <strong>Edit Profile</strong> to add or change your avatar and banner whenever you want.
         </div>
 
+        <p class="signup-rules-note">BANDtroductions is not a place to promote a business or services to members. Accounts that do will be removed. Want to promote your business or services? <a href="https://bandtroductions.com/sponsors.html">Become a BANDtroductions sponsor</a>.</p>
         <label class="auth-check">
           <input id="community-rules" type="checkbox" required>
           <span>I understand BANDtroductions is a music community for bands, musicians, venues, and fans. No spam or unsolicited sales pitches outside approved sponsor and partner spots. No politics, religious debates, harassment, drama, or generally being a douche. Accounts that spam or cold-pitch members may be removed.</span>
         </label>
+
+        <label class="auth-check">
+          <input id="no-business-promo" type="checkbox" required>
+          <span>I understand BANDtroductions is not a place to promote my business or services to its members. Accounts that do will be removed.</span>
+        </label>
+        <p class="signup-sponsor-note">Want to promote your business or services? <a href="https://bandtroductions.com/sponsors.html">Become a BANDtroductions sponsor</a>.</p>
 
         <label class="auth-check">
           <input id="adult-content-rules" type="checkbox" required>
@@ -278,6 +304,15 @@
           </label>
         </div>
 
+        <div class="bt-honeypot" aria-hidden="true">
+          <label>Company website
+            <input name="company_website" type="text" tabindex="-1" autocomplete="off">
+          </label>
+        </div>
+        <div class="signup-human-check">
+          <div id="signup-turnstile"></div>
+        </div>
+
         <p class="signup-final-note">Your account is not created until you finish this form and tap Create Account below.</p>
         <button id="signup-button" class="auth-button" type="submit" disabled>Create Account</button>
         <a id="signup-notice-continue" class="auth-button" hidden style="min-height:44px">Continue</a>
@@ -293,7 +328,8 @@
     import { isUpgradeReturn, safeSameOriginReturn } from './safe-return.js';
     import { currentOffer } from './bt-offer.js?v=20261211-vip';
     import { startSignupEmail } from './signup-admin-email.js?v=2';
-    import { createWelcomePost } from './welcome-profile-post.js?v=2';
+    import { createWelcomePost } from './welcome-profile-post.js?v=3';
+    import { mountSignupTurnstile, resetSignupTurnstile, verifySignupHuman } from './signup-human-check.js?v=1';
     import { notifySiteAdmins, signupNoticeMessage } from './admin-notify.js?v=2';
     import { createUserWithEmailAndPassword, sendEmailVerification, updateProfile } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js';
     import { doc, setDoc, updateDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js';
@@ -394,6 +430,7 @@
 
     function claimAgreementsAccepted() {
       return document.getElementById('claim-community-rules').checked
+        && document.getElementById('claim-no-business-promo').checked
         && document.getElementById('claim-adult-content-rules').checked
         && document.getElementById('claim-rights-acknowledgment').checked
         && document.getElementById('claim-promo-use').checked;
@@ -504,6 +541,7 @@
       if (isClaimReturn) return;
       const requiredOkay = accountTypeInput.value && displayNameInput.value.trim() && value('city') && value('region') && value('country') && value('bio');
       const checksOkay = document.getElementById('community-rules').checked
+        && document.getElementById('no-business-promo').checked
         && document.getElementById('adult-content-rules').checked
         && document.getElementById('rights-acknowledgment').checked
         && document.getElementById('promo-use').checked;
@@ -542,8 +580,10 @@
 
     async function createClaimAccount() {
       continueButton.disabled = true;
-      credentialsMessage.textContent = 'Creating your account and returning to your profile claim...';
+      credentialsMessage.textContent = 'Checking that you are a person, then creating your account...';
       try {
+        await verifySignupHuman();
+        credentialsMessage.textContent = 'Creating your account and returning to your profile claim...';
         const credential = await createUserWithEmailAndPassword(auth, emailInput.value.trim(), passwordInput.value);
         const accountType = ['band', 'musician', 'venue'].includes(claimType) ? claimType : 'fan';
         const displayName = claimName || emailInput.value.trim().split('@')[0] || 'BANDtroductions Member';
@@ -555,6 +595,7 @@
           accountType,
           profileComplete: false,
           communityRulesAccepted: true,
+          noBusinessPromoAccepted: true,
           adultContentRulesAccepted: true,
           age18Confirmed: true,
           rightsAcknowledgmentAccepted: true,
@@ -595,6 +636,7 @@
       } catch (error) {
         console.error(error);
         credentialsMessage.textContent = friendlyAuthError(error);
+        resetSignupTurnstile();
         updateContinueState();
       }
     }
@@ -613,6 +655,9 @@
       credentialsMessage.textContent = '';
       accountTypeInput.focus();
       updateFinalState();
+      mountSignupTurnstile(document.getElementById('signup-turnstile')).catch(error => {
+        signupMessage.textContent = error?.message || 'The human check could not load. Please refresh and try again.';
+      });
     });
 
     if (isClaimReturn) {
@@ -623,13 +668,14 @@
       continueButton.textContent = 'Create Account & Continue Claim';
       document.getElementById('claim-directory-box').hidden = true;
       document.getElementById('claim-agreements').hidden = false;
+      document.getElementById('claim-human-check').hidden = false;
     }
 
     profileForm.addEventListener('submit', async event => {
       event.preventDefault();
       if (signupButton.disabled) return;
       signupButton.disabled = true;
-      signupMessage.textContent = createdUser ? 'Finishing your account and profile...' : 'Creating your account and profile...';
+      signupMessage.textContent = createdUser ? 'Finishing your account and profile...' : 'Checking that you are a person, then creating your account and profile...';
 
       const email = emailInput.value.trim();
       const password = passwordInput.value;
@@ -641,6 +687,8 @@
 
       try {
         if (!createdUser) {
+          await verifySignupHuman();
+          signupMessage.textContent = 'Creating your account and profile...';
           const credential = await createUserWithEmailAndPassword(auth, email, password);
           createdUser = credential.user;
           changeLoginButton.disabled = true;
@@ -651,6 +699,7 @@
             accountType,
             profileComplete: false,
             communityRulesAccepted: true,
+            noBusinessPromoAccepted: true,
             adultContentRulesAccepted: true,
             age18Confirmed: true,
             rightsAcknowledgmentAccepted: true,
@@ -730,7 +779,14 @@
           message: signupNoticeMessage({ accountType, displayName, location: locationValue() })
         });
 
-        await createWelcomePost({ profileId: createdUser.uid, displayName, accountType });
+        await createWelcomePost({
+          profileId: createdUser.uid,
+          displayName,
+          accountType,
+          bio: value('bio'),
+          website: normalizeUrl(value('website')),
+          mediaLink: normalizeUrl(value('media-link'))
+        });
         const upgradeSelected = artistUpgradeSelected();
         const artistAccount = accountType === 'band' || accountType === 'musician';
         const destination = (upgradeSelected || (upgradeIntent && artistAccount))
@@ -758,6 +814,7 @@
           : friendlyAuthError(error);
         signupButton.textContent = createdUser ? 'Retry Finish Account' : 'Create Account';
         signupButton.disabled = false;
+        resetSignupTurnstile();
       }
     });
 
@@ -771,6 +828,11 @@
 
     updateContinueState();
     updateFinalState();
+    if (isClaimReturn) {
+      mountSignupTurnstile(document.getElementById('claim-turnstile')).catch(error => {
+        credentialsMessage.textContent = error?.message || 'The human check could not load. Please refresh and try again.';
+      });
+    }
   </script>
 </body>
 </html>
