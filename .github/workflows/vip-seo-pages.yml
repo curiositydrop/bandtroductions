@@ -1,0 +1,32 @@
+name: Refresh VIP crawl pages
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '20 8 * * *'
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Generate VIP pages from public profile data
+        run: node scripts/generate-vip-seo.mjs
+      - name: Commit refreshed pages
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add vip sitemap.xml llms.txt angel-down lethal-creed
+          git add -- '*/index.html' || true
+          if git diff --cached --quiet; then
+            echo 'VIP pages already current.'
+            exit 0
+          fi
+          git commit -m 'Refresh crawlable VIP website pages'
+          git push
