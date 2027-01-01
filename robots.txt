@@ -36,4 +36,25 @@ Disallow: /underground-preview.html
 Disallow: /preview/
 Disallow: /_preview/
 
+# AI crawlers may index public pages, including VIP artist websites.
+User-agent: GPTBot
+Allow: /
+Disallow: /preview/
+Disallow: /_preview/
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: Applebot-Extended
+Allow: /
+
 Sitemap: https://bandtroductions.com/sitemap.xml

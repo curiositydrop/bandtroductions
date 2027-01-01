@@ -2,7 +2,7 @@
 // Nothing here is written to Firestore. Real profile/website content wins as it is added.
 export const VENOMOUS_PILOT_PROFILE='19MH0ZzVlPVN4ediF4PesZR5TY13';
 
-const absolute=path=>new URL(path,location.href).href;
+const absolute=path=>new URL(path.startsWith('/')?path:'/'+path,location.origin).href;
 
 export function seedVenomousPilotMedia(profile={},profileId=''){
   if(profileId!==VENOMOUS_PILOT_PROFILE)return profile;

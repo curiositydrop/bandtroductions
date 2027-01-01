@@ -69,6 +69,8 @@ export async function initWebsiteEditor({profileId,profile,render}){
  import('./firebase-dev.js'),import('https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js'),import('https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js'),import('https://www.gstatic.com/firebasejs/12.16.0/firebase-storage.js')]);
  const link=document.getElementById('website-edit-link'),copy=document.getElementById('preview-lock-copy');
  if(!link)throw new Error('The website editor entry is missing. Please reload this page.');
+ const editing=new URLSearchParams(location.search).get('edit')==='1'||new URLSearchParams(location.search).has('preview')||new URLSearchParams(location.search).has('draft')||new URLSearchParams(location.search).has('area');
+ if(copy)copy.hidden=!editing;
  if(!hasWebsiteAccess(profile,profileId)){
   link.hidden=true;
   if(copy)copy.textContent='Website editing is available with the Website + Merch plan.';
@@ -80,7 +82,7 @@ export async function initWebsiteEditor({profileId,profile,render}){
   const owns=canEditWebsite(user,profile,profileId);
   if(copy)copy.textContent=owns?'Website + Merch · ':user?'This website can only be edited by its owner or an administrator. ':'Sign in as the artist owner to edit this website. ';
   link.hidden=!!user&&!owns;link.textContent=owns?(isWebsiteAdmin(user)?'Edit website · Admin':'Edit my website'):user?'Editing requires the owner or admin account':'Log in to edit website';
-  link.href=owns?'#website-editor':`login.html?returnTo=${encodeURIComponent(location.pathname+'?id='+encodeURIComponent(profileId)+'&edit=1')}`;
+  link.href=owns?'#website-editor':`/login.html?returnTo=${encodeURIComponent('/website-pilot.html?id='+encodeURIComponent(profileId)+'&edit=1')}`;
   if(!owns)return;
   try{teardown=mount(user);}catch(error){
    console.error('Website editor could not open.',error);
@@ -92,7 +94,7 @@ export async function initWebsiteEditor({profileId,profile,render}){
   let saved=normalizeSettings({...profile.websiteSettings,bandMembers:initialMembers(profile,profile.websiteSettings||{})}),revision=profile.websiteSettings?.revision||null,dirty=false,busy=false,previewed=false;
   let pending={},urls={},draft=null,pendingRider=null;
   const panel=document.createElement('section');panel.id='website-editor';panel.className='website-editor';panel.hidden=true;
-  const profileEditUrl=isWebsiteAdmin(user)?`profile-setup.html?adminProfile=${profileId}&editor=3`:`profile-setup.html?id=${profileId}`;
+  const profileEditUrl=isWebsiteAdmin(user)?`/profile-setup.html?adminProfile=${profileId}&editor=3`:`/profile-setup.html?id=${profileId}`;
   panel.innerHTML=`<div class="wrap"><h2>Edit my website</h2><p>Choose what you want to work on. Preview website changes, then publish when you're ready.</p><p><a href="${profileEditUrl}">Edit free-profile bio & basic details ↗</a></p>
   <form id="website-form"><fieldset id="website-fields"><legend class="sr-only">Website appearance</legend><div class="editor-grid">
   <section><h3>Profile & banner images</h3><p>Website images only. Use JPG, PNG, or WebP, up to 12 MB. Images are resized automatically.</p><label>Banner image<input type="file" id="site-banner" accept="image/jpeg,image/png,image/webp"></label><button type="button" id="reset-banner">Use profile banner</button><label>Band image / logo<input type="file" id="site-image" accept="image/jpeg,image/png,image/webp"></label><button type="button" id="reset-image">Use profile image</button></section>
@@ -125,7 +127,7 @@ export async function initWebsiteEditor({profileId,profile,render}){
   const cleanupTools=mountWebsiteTools({container:wrap,profileId,profile,user,canEdit:canEditWebsite});
   const bookingRequests=[...wrap.children].find(node=>node.tagName==='SECTION'&&node.querySelector(':scope > h2')?.textContent.trim()==='Booking requests');
   const tools=wrap.querySelector('.ws-tools');
-  const merchPanel=document.createElement('section');merchPanel.className='editor-merch-panel';merchPanel.innerHTML=`<h2>Merch store</h2><p>Your website and the BANDtroductions Merch Hub use the same storefront and products. Edit that shared storefront below without leaving your website editor.</p><iframe class="editor-merch-frame" title="Merch store manager" src="merch.html?manage=1&band=${encodeURIComponent(profileId)}#sell-merch"></iframe>`;wrap.append(merchPanel);
+  const merchPanel=document.createElement('section');merchPanel.className='editor-merch-panel';merchPanel.innerHTML=`<h2>Merch store</h2><p>Your website and the BANDtroductions Merch Hub use the same storefront and products. Edit that shared storefront below without leaving your website editor.</p><iframe class="editor-merch-frame" title="Merch store manager" src="/merch.html?manage=1&band=${encodeURIComponent(profileId)}#sell-merch"></iframe>`;wrap.append(merchPanel);
   const flow=document.createElement('div');flow.className='editor-flow-nav';flow.setAttribute('role','group');flow.setAttribute('aria-label','Choose what to edit');const flowHelp=document.createElement('p');flowHelp.className='editor-flow-help';
   const flowStyle=document.createElement('style');flowStyle.textContent='.editor-flow-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:22px 0 10px}.website-editor .editor-flow-nav button{background:transparent;color:#eef4ee;border:1px solid #788079;text-align:left;padding:13px 14px}.website-editor .editor-flow-nav button[aria-pressed="true"]{background:#c3ec77;color:#132007;border-color:#c3ec77}.editor-flow-help{margin:0 0 20px!important}.editor-merch-panel{padding:20px;border:1px solid #ffffff33;border-radius:8px}.editor-merch-panel .button{text-decoration:none}.editor-merch-frame{display:block;width:100%;min-height:900px;margin:18px 0;border:1px solid #ffffff33;border-radius:8px;background:#070909}@media(max-width:650px){.editor-merch-frame{min-height:1100px}}@media(min-width:760px){.editor-flow-nav{grid-template-columns:repeat(4,minmax(0,1fr))}}@media(min-width:1100px){.editor-flow-nav{grid-template-columns:repeat(4,minmax(0,1fr))}}.website-editor a.editor-text-link{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 16px;border:1px solid #788079;border-radius:4px;color:#eef4ee;font-weight:700;text-decoration:none}.website-editor .bio-url-label{flex-direction:column;align-items:stretch}.website-editor #link-in-bio-url{width:100%}.editor-fan-list .fan-list-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.editor-fan-list article{padding:14px 0;border-top:1px solid #ffffff33;overflow-wrap:anywhere}.editor-fan-list article p{margin:0 0 4px}.editor-fan-list .fan-list-count{font-weight:800;margin:8px 0}';panel.append(flowStyle);
   const fanList=mountFanList({container:wrap,profileId,db,doc,collection,getDocs,deleteDoc});
