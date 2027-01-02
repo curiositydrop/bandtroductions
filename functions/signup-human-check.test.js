@@ -10,4 +10,8 @@ test('signup human check keeps the official Turnstile test secret and a short mi
   assert.equal(source.includes("1x0000000000000000000000000000000AA"), true);
   assert.equal(source.includes('const MIN_FORM_MS = 3000'), true);
   assert.equal(source.includes('https://challenges.cloudflare.com/turnstile/v0/siteverify'), true);
+  assert.equal(source.includes('bandtroductions.com'), true);
+  assert.equal(source.includes('request.data?.hostname'), true);
+  assert.equal(source.includes('verified.hostname'), true);
+  assert.equal(source.includes('isProductionHost(originHost) || isProductionHost(clientHost)'), true);
 });

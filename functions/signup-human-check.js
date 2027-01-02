@@ -14,6 +14,7 @@ const RATE_WINDOW_MS = 15 * 60 * 1000;
 const RATE_MAX = 8;
 const TEST_SECRET_KEY = '1x0000000000000000000000000000000AA';
 const PREVIEW_HOST = /(^|\.)pages\.dev$|(^|\.)web\.app$|^localhost$|^127\.0\.0\.1$/i;
+const PRODUCTION_HOSTS = new Set(['bandtroductions.com', 'www.bandtroductions.com']);
 
 function readSecret(secret) {
   try {
@@ -23,13 +24,25 @@ function readSecret(secret) {
   }
 }
 
+function normalizeHost(value) {
+  return String(value || '').trim().toLowerCase().replace(/\.$/, '');
+}
+
 function requestHost(request) {
   const origin = String(request.rawRequest?.headers?.origin || '');
   try {
-    return origin ? new URL(origin).hostname : '';
+    return origin ? normalizeHost(new URL(origin).hostname) : '';
   } catch (_) {
     return '';
   }
+}
+
+function isProductionHost(host) {
+  return PRODUCTION_HOSTS.has(normalizeHost(host));
+}
+
+function isPreviewHost(host) {
+  return PREVIEW_HOST.test(normalizeHost(host));
 }
 
 function clientIp(request) {
@@ -39,10 +52,30 @@ function clientIp(request) {
 }
 
 function secretForRequest(request) {
+  const originHost = requestHost(request);
+  const clientHost = normalizeHost(request.data?.hostname);
+  // Production hosts always use the real secret, even if the client claims otherwise.
+  if (isProductionHost(originHost) || isProductionHost(clientHost)) {
+    const configured = readSecret(TURNSTILE_SECRET_KEY);
+    if (configured) return { secret: configured, test: false };
+    throw new HttpsError('failed-precondition', 'Signup protection is not configured yet.');
+  }
+  // Test secret is only for non-production preview hosts.
+  if (isPreviewHost(clientHost) && (!originHost || isPreviewHost(originHost))) {
+    return { secret: TEST_SECRET_KEY, test: true };
+  }
   const configured = readSecret(TURNSTILE_SECRET_KEY);
-  if (configured) return configured;
-  if (PREVIEW_HOST.test(requestHost(request))) return TEST_SECRET_KEY;
+  if (configured) return { secret: configured, test: false };
   throw new HttpsError('failed-precondition', 'Signup protection is not configured yet.');
+}
+
+function hostnameAllowed(verifiedHost, usedTestSecret) {
+  const host = normalizeHost(verifiedHost);
+  if (usedTestSecret) {
+    // Cloudflare test keys report example.com, never a production hostname.
+    return !isProductionHost(host);
+  }
+  return isProductionHost(host);
 }
 
 async function enforceRateLimit(ip) {
@@ -78,7 +111,7 @@ async function verifyTurnstileToken(token, secret, ip) {
     body
   });
   const data = await response.json().catch(() => ({}));
-  return data?.success === true;
+  return data && typeof data === 'object' ? data : {};
 }
 
 const verifySignupHuman = onCall({
@@ -103,8 +136,12 @@ const verifySignupHuman = onCall({
 
   const ip = clientIp(request);
   await enforceRateLimit(ip);
-  const ok = await verifyTurnstileToken(token, secretForRequest(request), ip);
-  if (!ok) {
+  const choice = secretForRequest(request);
+  const verified = await verifyTurnstileToken(token, choice.secret, ip);
+  if (verified.success !== true || !hostnameAllowed(verified.hostname, choice.test)) {
+    throw new HttpsError('permission-denied', 'The human check did not pass. Please try again.');
+  }
+  if (!choice.test && verified.metadata?.result_with_testing_key === true) {
     throw new HttpsError('permission-denied', 'The human check did not pass. Please try again.');
   }
   return { ok: true };

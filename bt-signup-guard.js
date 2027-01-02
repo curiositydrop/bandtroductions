@@ -4,9 +4,9 @@
 export const TURNSTILE_TEST_SITE_KEY = '1x00000000000000000000BB';
 export const TURNSTILE_TEST_SECRET_KEY = '1x0000000000000000000000000000000AA';
 
-// Paste the real Cloudflare Turnstile site key here before this goes live.
-// Leave this empty on preview hosts; those hosts keep using the official test key.
-export const TURNSTILE_SITE_KEY = '';
+// Live Turnstile site key for bandtroductions.com and www.bandtroductions.com.
+// Preview hosts keep using the official test key.
+export const TURNSTILE_SITE_KEY = '0x4AAAAAAHNWxAMFyBIic0RX';
 
 export const MIN_FORM_MS = 3000;
 export const HONEYPOT_FIELD_NAME = 'company_website';

@@ -126,7 +126,8 @@ export async function verifySignupHuman({ hostname = location.hostname } = {}) {
       token,
       honeypot: honeypotValue(),
       startedAt,
-      elapsedMs: elapsed
+      elapsedMs: elapsed,
+      hostname
     });
     if (!result?.data?.ok) {
       throw new Error(result?.data?.detail || 'Could not confirm this signup. Please try again.');

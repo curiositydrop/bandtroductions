@@ -29,9 +29,10 @@ test('preview hosts use the official Turnstile test site key', () => {
   assert.equal(isSignupPreviewHost('bandtroductions.com'), false);
   assert.equal(turnstileSiteKey('bandtroductions-fix1-preview.pages.dev'), TURNSTILE_TEST_SITE_KEY);
   assert.equal(usingTurnstileTestKey('127.0.0.1'), true);
-  if (!TURNSTILE_SITE_KEY) {
-    assert.equal(turnstileSiteKey('bandtroductions.com'), TURNSTILE_TEST_SITE_KEY);
-  }
+  assert.equal(TURNSTILE_SITE_KEY, '0x4AAAAAAHNWxAMFyBIic0RX');
+  assert.equal(turnstileSiteKey('bandtroductions.com'), TURNSTILE_SITE_KEY);
+  assert.equal(turnstileSiteKey('www.bandtroductions.com'), TURNSTILE_SITE_KEY);
+  assert.equal(usingTurnstileTestKey('bandtroductions.com'), false);
 });
 
 test('honeypot and minimum time helpers catch instant bot submits', () => {
@@ -52,6 +53,8 @@ test('signup page requires the no-promo checkbox and sponsor pointer', () => {
   assert.equal(signup.includes('verifySignupHuman'), true);
   assert.equal(signup.includes('company_website'), true);
   assert.equal(signup.includes('noBusinessPromoAccepted: true'), true);
+  assert.equal(signup.split('noBusinessPromoAccepted: true').length - 1, 2);
+  assert.equal(read('signup-human-check.js').includes('hostname'), true);
 });
 
 test('community rules copy includes the no-promo line and sponsor pointer', () => {
