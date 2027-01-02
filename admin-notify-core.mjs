@@ -31,6 +31,7 @@ export function adminNoticeLink(type, { profileId = '', subjectId = '' } = {}) {
   if (type === 'radio-submission') return 'admin.html';
   if (type === 'btv-submission') return 'btv.html#btv-admin';
   if (type === 'collage-upload') return 'collage.html';
+  if (type === 'dm-pitch') return 'admin.html';
   return 'notifications.html';
 }
 

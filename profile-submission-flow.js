@@ -1,6 +1,6 @@
 import './profile-media-editor.js?v=2';
 import { isUpgradeReturn, safeSameOriginReturn } from './safe-return.js';
-import { createWelcomePost } from './welcome-profile-post.js?v=1';
+import { createWelcomePost } from './welcome-profile-post.js?v=3';
 import { sendAdminApprovalEmail } from './admin-approval-email.js?v=4';
 import { auth, db, storage } from './firebase-dev.js';
 import { onAuthStateChanged, updateProfile } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js';
@@ -52,7 +52,7 @@ if(!params.has('adminProfile')){
       location.href='profile-pending.html';
       return;
     }
-    if(!existingProfile?.welcomePostCreated){await createWelcomePost({profileId:targetProfileId,displayName:profileData.displayName,accountType})}
+    if(!existingProfile?.welcomePostCreated){await createWelcomePost({profileId:targetProfileId,displayName:profileData.displayName,accountType,bio:profileData.bio,website:profileData.website,mediaLink:profileData.mediaLink})}
     const upgradeReturn=safeSameOriginReturn(params.get('returnTo')||'','');
     location.href=(published&&isUpgradeReturn(upgradeReturn))?upgradeReturn:`profile.html?id=${encodeURIComponent(targetProfileId)}&fresh=${Date.now()}`
   }catch(error){console.error(error);status.textContent=error.message||'Your profile could not be saved.';saveButton.disabled=false}},{capture:true});

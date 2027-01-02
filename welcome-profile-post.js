@@ -1,8 +1,15 @@
 import { auth, db } from './firebase-dev.js';
 import { doc, serverTimestamp, setDoc, updateDoc } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js';
+import { looksLikeOffTopicPromo } from './welcome-profile-guard.js';
 
-export async function createWelcomePost({profileId,displayName,accountType='member'}){
+export { looksLikeOffTopicPromo };
+
+export async function createWelcomePost({profileId,displayName,accountType='member',bio='',website='',mediaLink='',force=false}={}){
   if(!profileId||!displayName)return false;
+  if(!force && looksLikeOffTopicPromo({displayName,bio,website,mediaLink})){
+    console.warn('Skipping automatic welcome post for an off-topic profile:', profileId);
+    return false;
+  }
   const postId=`welcome_${profileId}`;
   try{
     const writerId=auth.currentUser?.uid||profileId;

@@ -3,6 +3,9 @@ import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.16.0/f
 import { addDoc, collection, doc, getDoc, onSnapshot, query, serverTimestamp, setDoc, updateDoc, where } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js';
 import { isAdminAccount } from './admin-access.js';
 import { inboxItemUnread } from './message-unread.js';
+import { evaluateNewConversation, evaluateOutboundPitch } from './dm-pitch-guard.js?v=1';
+import { notifySiteAdmins } from './admin-notify.js?v=2';
+import { deliverAdminEmail } from './admin-notify-email-client.js?v=1';
 
 const list=document.getElementById('conversation-list');
 const messagesEl=document.getElementById('messages');
@@ -12,6 +15,7 @@ const input=document.getElementById('message-input');
 const searchInput=document.getElementById('profile-search');
 const searchResults=document.getElementById('search-results');
 let currentUser=null,currentConversationId='',currentOtherUid='',currentOtherProfile=null,unsubscribeMessages=null,unsubscribeProfiles=null,unsubscribeUsers=null,unsubscribeInbox=null;
+let accountCreatedAt=null,dmStartedIds=[],dmFingerprints={},conversationStartedBy='';
 let profileDirectory=[];
 let profileDocs=[];
 let userDocs=[];
@@ -81,6 +85,7 @@ async function markRead(id){
 
 async function openConversation(id,otherUid,preferredProfile=null){
   currentConversationId=id;window.__btOpenConversationId=id;currentOtherUid=otherUid;currentOtherProfile=preferredProfile||await profile(otherUid).catch(()=>null);head.textContent=displayName(currentOtherProfile,otherUid);composer.hidden=false;markRead(id);
+  try{const snap=await getDoc(doc(db,'conversations',id));conversationStartedBy=snap.exists()?String(snap.data()?.startedBy||''):'';}catch{conversationStartedBy='';}
   if(unsubscribeMessages)unsubscribeMessages();
   unsubscribeMessages=onSnapshot(collection(db,'conversations',id,'messages'),snap=>{
     const rows=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.createdAt?.seconds||0)-(b.createdAt?.seconds||0));
@@ -90,10 +95,33 @@ async function openConversation(id,otherUid,preferredProfile=null){
   },error=>{console.warn(error);messagesEl.innerHTML='<div class="empty">Messages could not be loaded.</div>';});
 }
 
+function showPitchNote(note){
+  messagesEl.innerHTML=`<div class="empty">${safe(note)}</div>`;
+}
+
+async function flagPitch(reason,note){
+  const name=currentUser?.displayName||'New member';
+  const details=reason==='cap'
+    ? `${name} tried to start more than 2 private conversations in the first 24 hours.`
+    : `${name} tried to send the same or near-identical private message to more than one member.`;
+  await notifySiteAdmins({type:'dm-pitch',subjectId:currentUser.uid,profileId:currentUser.uid,actorId:currentUser.uid,actorName:name,message:details}).catch(()=>{});
+  await deliverAdminEmail({kind:'dm-pitch',name,submittedBy:currentUser.email||currentUser.uid,details}).catch(()=>{});
+  showPitchNote(note);
+}
+
 async function ensureTargetConversation(target,preferredProfile=null){
   if(!currentUser||!target||target===currentUser.uid)return;
   const id=conversationId(currentUser.uid,target);const profileId=preferredProfile?.id||'';const profileName=preferredProfile?displayName(preferredProfile,target):'';
-  await setDoc(doc(db,'conversations',id),{participants:[currentUser.uid,target],participantProfiles:{[currentUser.uid]:ownProfile()?.id||currentUser.uid,[target]:profileId||target},participantNames:{[currentUser.uid]:ownProfile()?displayName(ownProfile(),currentUser.uid):(currentUser.displayName||'BANDtroductions Member'),...(profileName?{[target]:profileName}:{})},updatedAt:serverTimestamp()},{merge:true});
+  const existing=await getDoc(doc(db,'conversations',id)).catch(()=>null);
+  const conversationExists=Boolean(existing?.exists());
+  const decision=evaluateNewConversation({createdAt:accountCreatedAt,startedIds:dmStartedIds,recipientId:target,conversationExists});
+  if(!decision.ok){await flagPitch(decision.reason,decision.note);return;}
+  await setDoc(doc(db,'conversations',id),{participants:[currentUser.uid,target],participantProfiles:{[currentUser.uid]:ownProfile()?.id||currentUser.uid,[target]:profileId||target},participantNames:{[currentUser.uid]:ownProfile()?displayName(ownProfile(),currentUser.uid):(currentUser.displayName||'BANDtroductions Member'),...(profileName?{[target]:profileName}:{})},...(conversationExists?{}:{startedBy:currentUser.uid}),updatedAt:serverTimestamp()},{merge:true});
+  if(!conversationExists&&!dmStartedIds.includes(target)){
+    dmStartedIds=[...dmStartedIds,target];
+    await setDoc(doc(db,'users',currentUser.uid),{dmStartedIds,dmStartedCount:dmStartedIds.length,updatedAt:serverTimestamp()},{merge:true}).catch(()=>{});
+  }
+  conversationStartedBy=conversationExists?(existing.data()?.startedBy||''):currentUser.uid;
   await writeInboxPair(id,target,preferredProfile,{markCurrentRead:true});await openConversation(id,target,preferredProfile);
 }
 
@@ -118,6 +146,13 @@ onAuthStateChanged(auth,async user=>{
   if(unsubscribeProfiles){unsubscribeProfiles();unsubscribeProfiles=null;}if(unsubscribeUsers){unsubscribeUsers();unsubscribeUsers=null;}if(unsubscribeInbox){unsubscribeInbox();unsubscribeInbox=null;}
   if(!user){list.innerHTML='<a class="conversation" href="login.html"><b>Log in</b><small>Sign in to use private messages.</small></a>';searchInput.disabled=true;return;}
   searchInput.disabled=false;
+  try{
+    const userSnap=await getDoc(doc(db,'users',user.uid));
+    const userData=userSnap.exists()?userSnap.data():{};
+    accountCreatedAt=userData.createdAt||null;
+    dmStartedIds=Array.isArray(userData.dmStartedIds)?userData.dmStartedIds:[];
+    dmFingerprints=userData.dmFingerprints&&typeof userData.dmFingerprints==='object'?userData.dmFingerprints:{};
+  }catch(error){console.warn('Could not load message limits.',error);}
   const admin=isAdminAccount(user);
   const profilesQuery=admin?collection(db,'profiles'):query(collection(db,'profiles'),where('published','==',true));
   unsubscribeProfiles=onSnapshot(profilesQuery,snap=>{profileDocs=snap.docs.map(d=>({id:d.id,...d.data()}));rebuildDirectory();},error=>console.warn('Profile search unavailable.',error));
@@ -131,4 +166,4 @@ onAuthStateChanged(auth,async user=>{
   },error=>{console.warn(error);list.innerHTML='<div class="status">Private inbox could not be loaded. Message inbox permissions still need to be enabled.</div>';});
 });
 
-composer.addEventListener('submit',async event=>{event.preventDefault();const text=input.value.trim();if(!text||!currentUser||!currentConversationId||!currentOtherUid)return;input.value='';try{await addDoc(collection(db,'conversations',currentConversationId,'messages'),{senderId:currentUser.uid,text,createdAt:serverTimestamp()});await setDoc(doc(db,'conversations',currentConversationId),{lastMessage:text,lastSenderId:currentUser.uid,updatedAt:serverTimestamp()},{merge:true});try{await writeInboxPair(currentConversationId,currentOtherUid,currentOtherProfile,{lastMessage:text,lastSenderId:currentUser.uid,markCurrentRead:true});}catch(inboxError){console.warn('Message sent, but inbox index could not be updated yet.',inboxError);}await markRead(currentConversationId);}catch(error){console.error(error);alert('Message could not be sent.');input.value=text;}});
+composer.addEventListener('submit',async event=>{event.preventDefault();const text=input.value.trim();if(!text||!currentUser||!currentConversationId||!currentOtherUid)return;const pitch=evaluateOutboundPitch({createdAt:accountCreatedAt,fingerprints:dmFingerprints,recipientId:currentOtherUid,text,startedBySelf:!conversationStartedBy||conversationStartedBy===currentUser.uid});if(!pitch.ok){await flagPitch(pitch.reason,pitch.note);input.value=text;return;}input.value='';try{await addDoc(collection(db,'conversations',currentConversationId,'messages'),{senderId:currentUser.uid,text,createdAt:serverTimestamp()});if(pitch.fingerprint){dmFingerprints={...dmFingerprints,[pitch.fingerprint]:currentOtherUid};await setDoc(doc(db,'users',currentUser.uid),{dmFingerprints,updatedAt:serverTimestamp()},{merge:true}).catch(()=>{});}await setDoc(doc(db,'conversations',currentConversationId),{lastMessage:text,lastSenderId:currentUser.uid,updatedAt:serverTimestamp()},{merge:true});try{await writeInboxPair(currentConversationId,currentOtherUid,currentOtherProfile,{lastMessage:text,lastSenderId:currentUser.uid,markCurrentRead:true});}catch(inboxError){console.warn('Message sent, but inbox index could not be updated yet.',inboxError);}await markRead(currentConversationId);}catch(error){console.error(error);alert('Message could not be sent.');input.value=text;}});

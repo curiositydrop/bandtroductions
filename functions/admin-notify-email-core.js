@@ -19,7 +19,8 @@ const ALLOWED_KINDS = new Set([
   'radio-sponsor',
   'btv',
   'radio-song',
-  'station-id'
+  'station-id',
+  'dm-pitch'
 ]);
 
 function clean(value, max = 500) {
@@ -94,6 +95,8 @@ function buildAdminEmail(input = {}) {
 
   const subject = kind === 'claim'
     ? `BANDtroductions ownership claim: ${name}`
+    : kind === 'dm-pitch'
+      ? `BANDtroductions new-account message flag: ${name}`
     : kind === 'signup'
       ? `BANDtroductions new account: ${name}`
       : kind === 'radio-sponsor'
@@ -103,6 +106,8 @@ function buildAdminEmail(input = {}) {
           : `BANDtroductions profile approval needed: ${name}`;
   const intro = kind === 'claim'
     ? 'A profile ownership claim was submitted.'
+    : kind === 'dm-pitch'
+      ? 'A new account hit the first-day private-message limit or sent the same pitch to more than one member.'
     : kind === 'signup'
       ? 'A new BANDtroductions account was created.'
       : kind === 'radio-sponsor'

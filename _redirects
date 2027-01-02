@@ -32,6 +32,11 @@
 /sign-up.html                     /signup.html                       301
 /sign-up/                         /signup.html                       301
 
+# Stub: retired FormSubmit profile form
+/create-profile                   /signup.html                       301
+/create-profile.html              /signup.html                       301
+/create-profile/                  /signup.html                       301
+
 # Stub: Community feed now lives on the home dashboard
 /community                        /                                  301
 /community.html                   /                                  301
